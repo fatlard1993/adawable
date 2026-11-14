@@ -57,7 +57,9 @@ const Fields = styled(
 
 const deviceOptions = (devices, fallback) => [
 	{ value: '', label: fallback },
-	...devices.filter(({ deviceId }) => deviceId && deviceId !== 'default').map(({ deviceId, label }, index) => ({ value: deviceId, label: label || `Device ${index + 1}` })),
+	...devices
+		.filter(({ deviceId }) => deviceId && deviceId !== 'default')
+		.map(({ deviceId, label }, index) => ({ value: deviceId, label: label || `Device ${index + 1}` })),
 ];
 
 /** Where sound and notes come from and go to; changes apply as they're made */
@@ -111,7 +113,8 @@ export default async function gearDialog(studio) {
 		meters,
 	];
 
-	if (!engine.input) fields.push(new Button({ textContent: 'Turn on the input', icon: 'microphone', onPointerPress: listen }));
+	if (!engine.input)
+		fields.push(new Button({ textContent: 'Turn on the input', icon: 'microphone', onPointerPress: listen }));
 
 	if (Gear.canPickOutput) {
 		fields.push(
@@ -132,19 +135,31 @@ export default async function gearDialog(studio) {
 	fields.push(
 		new Label(
 			'Recording offset in milliseconds (if takes land late, make this bigger)',
-			new Input({ type: 'number', value: gear.settings.offsetMs, onChange: ({ value }) => gear.set({ offsetMs: Number(value) || 0 }) }),
+			new Input({
+				type: 'number',
+				value: gear.settings.offsetMs,
+				onChange: ({ value }) => gear.set({ offsetMs: Number(value) || 0 }),
+			}),
 		),
 		new SectionLabel({ textContent: 'MIDI' }),
 	);
 
 	if (gear.midiError) fields.push(new Component({ addClass: 'note', textContent: gear.midiError }));
 	else {
-		const ports = list => list.map(({ id, name, manufacturer }) => ({ value: id, label: manufacturer && !name.includes(manufacturer) ? `${manufacturer} ${name}` : name }));
+		const ports = list =>
+			list.map(({ id, name, manufacturer }) => ({
+				value: id,
+				label: manufacturer && !name.includes(manufacturer) ? `${manufacturer} ${name}` : name,
+			}));
 		fields.push(
 			new Label(
 				'Play the selected track from',
 				new Select({
-					options: [{ value: 'all', label: 'Any MIDI keyboard or pads' }, { value: 'none', label: 'Nothing' }, ...ports(gear.midiInputs)],
+					options: [
+						{ value: 'all', label: 'Any MIDI keyboard or pads' },
+						{ value: 'none', label: 'Nothing' },
+						...ports(gear.midiInputs),
+					],
 					value: gear.settings.midiInput,
 					onChange: ({ value }) => gear.set({ midiInput: value }),
 				}),

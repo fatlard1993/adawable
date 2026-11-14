@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
 /** The names the certificate vouches for: this machine by name and by each home-network address */
-export const subjectNames = addresses => ['DNS:localhost', 'IP:127.0.0.1', ...addresses.map(address => `IP:${address}`)].join(',');
+export const subjectNames = addresses =>
+	['DNS:localhost', 'IP:127.0.0.1', ...addresses.map(address => `IP:${address}`)].join(',');
 
 /**
  * A certificate of its own, so phones can open a secure page here and use their microphones. It's made once with
@@ -15,13 +16,30 @@ export const ensureCertificate = (folder, addresses) => {
 	const keyPath = path.join(folder, 'key.pem');
 	const namesPath = path.join(folder, 'names.txt');
 	const stored = existsSync(namesPath) ? readFileSync(namesPath, 'utf8').split(',') : [];
-	const covered = subjectNames(addresses).split(',').every(name => stored.includes(name));
+	const covered = subjectNames(addresses)
+		.split(',')
+		.every(name => stored.includes(name));
 	const names = [...new Set([...stored, ...subjectNames(addresses).split(',')])].join(',');
 
 	if (!(covered && existsSync(certPath) && existsSync(keyPath))) {
 		const made = Bun.spawnSync([
-			'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3650',
-			'-keyout', keyPath, '-out', certPath, '-subj', '/CN=adawable', '-addext', `subjectAltName=${names}`,
+			'openssl',
+			'req',
+			'-x509',
+			'-newkey',
+			'rsa:2048',
+			'-nodes',
+			'-sha256',
+			'-days',
+			'3650',
+			'-keyout',
+			keyPath,
+			'-out',
+			certPath,
+			'-subj',
+			'/CN=adawable',
+			'-addext',
+			`subjectAltName=${names}`,
 		]);
 		if (made.exitCode !== 0) throw new Error(`openssl could not make a certificate: ${made.stderr.toString().trim()}`);
 		writeFileSync(namesPath, names);

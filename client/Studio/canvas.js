@@ -53,7 +53,9 @@ export const holdForMenu = (element, onHold = () => {}) => {
 		timer = setTimeout(() => {
 			timer = null;
 			onHold();
-			element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: start.x, clientY: start.y }));
+			element.dispatchEvent(
+				new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: start.x, clientY: start.y }),
+			);
 		}, HOLD_MS);
 	});
 	element.addEventListener('pointermove', event => {

@@ -27,7 +27,8 @@ export const rollDrums = (bars, random = Math.random) => {
 				notes.push(note(at, pick([1, 5, 6, 2], random), 1, 0.7 + random() * 0.3));
 				continue;
 			}
-			if (step === 0 || (step === 8 && random() < 0.8) || (step % 2 === 0 && step % 4 && random() < kickChance)) notes.push(note(at, 0, 1, 0.95));
+			if (step === 0 || (step === 8 && random() < 0.8) || (step % 2 === 0 && step % 4 && random() < kickChance))
+				notes.push(note(at, 0, 1, 0.95));
 			if (step === 4 || step === 12) notes.push(note(at, random() < 0.25 ? 2 : 1, 1, 0.9));
 			if (step % hatEvery === 0) notes.push(note(at, random() < 0.08 ? 4 : 3, 1, step % 4 ? 0.55 : 0.75));
 			if (step === 14 && random() < 0.15) notes.push(note(at, 7, 1, 0.6));
@@ -42,7 +43,8 @@ export const roleOf = instrument => ROLES[instrument] || 'melody';
 
 const scaleNotes = (key, scale, low, high) => {
 	const pitches = [];
-	for (let pitch = low; pitch <= high; pitch++) if (SCALES[scale].steps.includes((((pitch - key) % 12) + 12) % 12)) pitches.push(pitch);
+	for (let pitch = low; pitch <= high; pitch++)
+		if (SCALES[scale].steps.includes((((pitch - key) % 12) + 12) % 12)) pitches.push(pitch);
 	return pitches;
 };
 
@@ -65,7 +67,16 @@ export const rollMelody = ({ bars, key = 0, scale = 'major', role = 'melody', ra
 
 	if (role === 'bass') {
 		const roots = scaleNotes(key, scale, 40, 52);
-		const pattern = pick([[0, 8], [0, 6, 8, 14], [0, 3, 8, 11], [0, 4, 8, 12], [0, 10]], random);
+		const pattern = pick(
+			[
+				[0, 8],
+				[0, 6, 8, 14],
+				[0, 3, 8, 11],
+				[0, 4, 8, 12],
+				[0, 10],
+			],
+			random,
+		);
 		let root = roots.find(pitch => pitch % 12 === key % 12) ?? roots[0];
 		for (let bar = 0; bar < bars; bar++) {
 			if (bar && random() < 0.6) root = pick(roots, random);
@@ -121,19 +132,28 @@ export const rollSong = ({ key = 0, scale = 'major', random = Math.random, creat
 		if (!parts.has(id)) {
 			const role = ROLE_FOR_PART[part];
 			const chords = part === 'chords' && section === 'intro';
-			parts.set(id, part === 'drums' ? rollDrums(bars, random) : rollMelody({ bars, key, scale, role: chords ? 'chords' : role, random }));
+			parts.set(
+				id,
+				part === 'drums'
+					? rollDrums(bars, random)
+					: rollMelody({ bars, key, scale, role: chords ? 'chords' : role, random }),
+			);
 		}
 		return parts.get(id);
 	};
 
-	const tracks = SONG_TRACKS.map(({ kind, name, instruments }) => createTrack({ kind, name, instrument: pick(instruments, random) }));
+	const tracks = SONG_TRACKS.map(({ kind, name, instruments }) =>
+		createTrack({ kind, name, instrument: pick(instruments, random) }),
+	);
 	let start = 0;
 	const sections = [];
 	for (const section of SONG_SHAPE) {
 		sections.push({ start, name: section.name[0].toUpperCase() + section.name.slice(1) });
 		SONG_TRACKS.forEach(({ part }, index) => {
 			if (!section.parts.includes(part)) return;
-			tracks[index].clips.push(createClip({ start, length: section.bars, notes: structuredClone(partFor(part, section.name, section.bars)) }));
+			tracks[index].clips.push(
+				createClip({ start, length: section.bars, notes: structuredClone(partFor(part, section.name, section.bars)) }),
+			);
 		});
 		start += section.bars;
 	}

@@ -59,7 +59,21 @@ export class FakeAudioContext {
 	}
 }
 
-for (const kind of ['Gain', 'Oscillator', 'BiquadFilter', 'BufferSource', 'Convolver', 'Delay', 'DynamicsCompressor', 'Analyser', 'StereoPanner', 'ChannelSplitter', 'ChannelMerger', 'MediaStreamSource', 'WaveShaper']) {
+for (const kind of [
+	'Gain',
+	'Oscillator',
+	'BiquadFilter',
+	'BufferSource',
+	'Convolver',
+	'Delay',
+	'DynamicsCompressor',
+	'Analyser',
+	'StereoPanner',
+	'ChannelSplitter',
+	'ChannelMerger',
+	'MediaStreamSource',
+	'WaveShaper',
+]) {
 	FakeAudioContext.prototype[`create${kind}`] = function () {
 		this.created++;
 		return node();

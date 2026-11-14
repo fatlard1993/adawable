@@ -9,7 +9,8 @@ export const peaks = (id, buffer, buckets = 400) => {
 	const result = [];
 	for (let bucket = 0; bucket < buckets; bucket++) {
 		let peak = 0;
-		for (let i = bucket * size; i < (bucket + 1) * size && i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+		for (let i = bucket * size; i < (bucket + 1) * size && i < data.length; i++)
+			peak = Math.max(peak, Math.abs(data[i]));
 		result.push(peak);
 	}
 	cache.set(key, result);

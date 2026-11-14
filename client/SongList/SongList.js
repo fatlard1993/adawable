@@ -112,7 +112,13 @@ export const importSongFile = async file => {
 		const { name, song, files } = unpackSong(await file.arrayBuffer());
 		const ids = new Map();
 		for (const [id, bytes] of files) ids.set(id, await uploadAudio(new Blob([bytes])));
-		const result = await createSong({ body: { name: name || file.name.replace(/\.adawable$/, ''), song: remapRecordings(song, ids), updated: Date.now() } });
+		const result = await createSong({
+			body: {
+				name: name || file.name.replace(/\.adawable$/, ''),
+				song: remapRecordings(song, ids),
+				updated: Date.now(),
+			},
+		});
 		if (result.status === 'error') throw new Error(failureReason(result));
 		new Notify({ intent: 'success', content: `Opened ${name}` });
 		window.location.hash = `#${paths.song(result.body.id)}`;
@@ -125,7 +131,12 @@ export default class SongList extends View {
 	build() {
 		document.title = 'adawable';
 
-		const openButton = new Button({ icon: 'folder-open', textContent: 'Open a song file', variant: 'flat', addClass: 'grown-up' });
+		const openButton = new Button({
+			icon: 'folder-open',
+			textContent: 'Open a song file',
+			variant: 'flat',
+			addClass: 'grown-up',
+		});
 		new Input({
 			type: 'file',
 			accept: '.adawable',
@@ -141,9 +152,20 @@ export default class SongList extends View {
 			heading: 'adawable',
 			append: [
 				kidModeButton(),
-				new Link({ icon: 'paw', variant: 'flat', textContent: 'Field recorder', href: `#${paths.field}`, tooltip: false }),
+				new Link({
+					icon: 'paw',
+					variant: 'flat',
+					textContent: 'Field recorder',
+					href: `#${paths.field}`,
+					tooltip: false,
+				}),
 				openButton,
-				new Button({ icon: 'compact-disc', textContent: 'New album', variant: 'flat', onPointerPress: () => this.newAlbum() }),
+				new Button({
+					icon: 'compact-disc',
+					textContent: 'New album',
+					variant: 'flat',
+					onPointerPress: () => this.newAlbum(),
+				}),
 				new Button({ icon: 'plus', textContent: 'New song', onPointerPress: newSongDialog }),
 			],
 			appendTo: this,
@@ -189,19 +211,28 @@ export default class SongList extends View {
 		}
 
 		const shelf = this.albums.length
-			? [new SectionLabel({ textContent: 'Albums' }), new Grid({ append: this.albums.map(album => this.albumCard(album)) }), new SectionLabel({ textContent: 'Songs' })]
+			? [
+					new SectionLabel({ textContent: 'Albums' }),
+					new Grid({ append: this.albums.map(album => this.albumCard(album)) }),
+					new SectionLabel({ textContent: 'Songs' }),
+				]
 			: [];
 		this.show([...shelf, new Grid({ append: songs.map(song => this.card(song)) })]);
 	}
 
 	albumCard(album) {
-		const art = album.cover ? new Elem({ tag: 'canvas', role: 'img', 'aria-label': `${album.name} cover` }) : new Component({ addClass: 'no-cover', textContent: '💿' });
+		const art = album.cover
+			? new Elem({ tag: 'canvas', role: 'img', 'aria-label': `${album.name} cover` })
+			: new Component({ addClass: 'no-cover', textContent: '💿' });
 		if (album.cover) renderCover(art.elem, album.cover, 240);
 		return new SongCard(
 			{ tag: 'a', href: `#${paths.album(album.id)}` },
 			art,
 			new Component({ addClass: 'name', textContent: album.name }),
-			new Component({ addClass: 'detail', textContent: `Album · ${album.songIds.length} song${album.songIds.length === 1 ? '' : 's'}` }),
+			new Component({
+				addClass: 'detail',
+				textContent: `Album · ${album.songIds.length} song${album.songIds.length === 1 ? '' : 's'}`,
+			}),
 		);
 	}
 
@@ -270,7 +301,9 @@ export default class SongList extends View {
 			cover: song.song?.cover,
 			title: `A cover for ${song.name}`,
 			onSave: async cover => {
-				const result = await updateSong(song.id, { body: { song: { ...song.song, cover }, updated: Date.now(), _v: song._v } });
+				const result = await updateSong(song.id, {
+					body: { song: { ...song.song, cover }, updated: Date.now(), _v: song._v },
+				});
 				if (result.status === 'success') this.load();
 				return result;
 			},
@@ -300,7 +333,8 @@ export default class SongList extends View {
 		if (!confirmed) return;
 
 		const result = await deleteSong(song.id);
-		if (result.status === 'error') new Notify({ intent: 'danger', content: `Couldn't delete it: ${failureReason(result)}` });
+		if (result.status === 'error')
+			new Notify({ intent: 'danger', content: `Couldn't delete it: ${failureReason(result)}` });
 		this.load();
 	}
 }

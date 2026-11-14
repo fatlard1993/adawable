@@ -1,19 +1,43 @@
 # adawable
 
-A little studio for making songs together: tracks of drums, synths and microphone takes, laid out bar by bar, built on [@vanilla-bean/components](https://github.com/fatlard1993/vanilla-bean-components) and Web Audio. The built-in drums and synths are synthesized in the browser, so there are no samples to download; anything recorded (a voice, a guitar, the dog) can become an instrument too.
+[![CI](https://github.com/fatlard1993/adawable/actions/workflows/ci.yml/badge.svg)](https://github.com/fatlard1993/adawable/actions/workflows/ci.yml)
 
-## Running it
+A little music studio that runs in the browser, made for making songs with kids. Tracks of drums, synths and recordings laid out bar by bar, with karaoke, phones as microphones and drum pads, and room for real gear. It runs on one computer at home and everyone joins from the same Wi-Fi.
+
+Built with [Bun](https://bun.sh), Web Audio and Web MIDI, on [@vanilla-bean/components](https://github.com/fatlard1993/vanilla-bean-components).
+
+## What's in it
+
+- **Make music**: drum grids, a piano roll that only shows notes in the song's key, synthesized drums and synths (no samples to download), and anything recorded (a voice, a guitar, the dog) playable as an instrument.
+- **Build songs**: clips you drag, split, trim and fade; named sections you can loop, duplicate and move; volume, pan, reverb and echo lines drawn across the song; loop recording with stacked takes; beat dice and rolled-up song sketches; undo for everything.
+- **Record**: from an audio interface, several mics at once, lossless and lined up to the beat, with a count-in, auto-tune and other voices, amp effects, and a tuner.
+- **Sing and play together**: karaoke with lyrics that sweep in time; phones and tablets join by QR code to show the words, sing into their own mic, play drum pads, or record sounds out in the yard (kept on the phone until the Wi-Fi comes back).
+- **Share**: export a WAV, save a song with its recordings as one file, draw covers, collect songs into albums and play them through.
+- **Kid mode**: big buttons, the grown-up menus hidden, and nothing deleted for good.
+- **Gear**: MIDI keyboards and pads (a Novation Circuit plays, records and follows the tempo), MIDI out to hardware synths.
+
+## Getting started
+
+You need [Bun](https://bun.sh) 1.3 or newer, and Chrome or Edge on the studio computer (MIDI and the audio input need them).
 
 ```sh
+git clone https://github.com/fatlard1993/adawable.git
+cd adawable
 bun install
 bun run dev      # http://localhost:8036, rebuilds as you edit
 bun run start    # production
 ```
 
+Open the studio at `http://localhost:8036` on the computer with the speakers. Phones and tablets join from the QR codes inside the app.
+
 Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings in `~/.adawable/audio/`, and the phones' certificate in `~/.adawable/certificate/`.
 
 - `--data <folder>` moves all of that, `--port` changes the port (8036), and `--securePort` the secure one phones open (8037; 0 turns it off).
 - The server only answers to its own names: `localhost`, the machine's hostname (and `.local`), and its home-network addresses. Reaching it by another name (say a `studio.home` your router hands out) needs `--allowHost studio.home`. This stops a web page from pointing a name of its own at the studio.
+- It's meant for a home network: there are no accounts, so anyone on the Wi-Fi who opens it can make and change songs. Don't expose it to the internet.
+- `bun run service:enable` runs it in the background at login (a systemd user unit or a launchd agent).
+
+> **Heads up:** the tests run the logic against stand-ins for audio, sockets and the page. Nothing has been checked yet against a real browser's audio, a real phone, or real MIDI gear, so expect some rough edges on first contact with hardware. Issues welcome.
 
 ## Making a song
 
@@ -73,4 +97,16 @@ The plug button opens the gear settings, kept per computer. MIDI and the audio i
 - `client/testing/`: the stand-ins tests use for Web Audio and the page.
 - `server/`: songs, albums and sounds through the app kit's `createStore`/`crudRoutes` (songs are versioned, so two screens can't silently overwrite each other), `audio.js` (recordings as files), `live.js` (a room per song or album that passes each screen's messages to the others, and the addresses phones open), `certificate.js` (the secure port's own certificate), `hosts.js` (answering only to this machine's names).
 
-The tests use stand-ins for audio, sockets and the page, so they prove the logic, not the sound: nothing here has been checked against a real browser's audio, a real phone, or real MIDI gear.
+## Developing
+
+```sh
+bun test         # the logic, against stand-ins for Web Audio and the page
+bun run lint
+bun run format
+```
+
+The pre-push hook (set up by `bun install`) and CI run the same lint, tests and build.
+
+## License
+
+[MIT](LICENSE)

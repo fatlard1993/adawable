@@ -65,7 +65,14 @@ export const sendWaiting = async (store, { upload, register }) => {
 		try {
 			const audioId = take.audioId || (await upload(take.blob));
 			if (!take.audioId) await store.put({ ...take, audioId });
-			const result = await register({ name: take.name, audioId, duration: take.duration, by: take.by, recordedAt: take.recordedAt, key: take.id });
+			const result = await register({
+				name: take.name,
+				audioId,
+				duration: take.duration,
+				by: take.by,
+				recordedAt: take.recordedAt,
+				key: take.id,
+			});
 			if (!result.ok && result.status !== 409) throw new Error(`The studio said ${result.status}`);
 			await store.put({ ...take, audioId, status: 'sent' });
 			sent++;

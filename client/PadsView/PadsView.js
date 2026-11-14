@@ -88,11 +88,27 @@ export default class PadsView extends Room {
 			heading: 'Pads',
 			appendTo: this,
 			append: [
-				new Link({ icon: 'arrow-left', addClass: 'start', variant: 'flat', href: `#${paths.karaoke(this.options.id)}`, 'aria-label': 'Back to the words', tooltip: false }),
-				(this.playButton = new Button({ icon: 'play', variant: 'flat', tooltip: 'Play or stop the song', onPointerPress: () => this.send({ type: 'command', action: this.playing ? 'stop' : 'play' }) })),
+				new Link({
+					icon: 'arrow-left',
+					addClass: 'start',
+					variant: 'flat',
+					href: `#${paths.karaoke(this.options.id)}`,
+					'aria-label': 'Back to the words',
+					tooltip: false,
+				}),
+				(this.playButton = new Button({
+					icon: 'play',
+					variant: 'flat',
+					tooltip: 'Play or stop the song',
+					onPointerPress: () => this.send({ type: 'command', action: this.playing ? 'stop' : 'play' }),
+				})),
 			],
 		});
-		this.away = new Component({ addClass: 'away', textContent: 'Open the song on the studio computer to play along.', appendTo: this });
+		this.away = new Component({
+			addClass: 'away',
+			textContent: 'Open the song on the studio computer to play along.',
+			appendTo: this,
+		});
 		this.trackPicker = new Component({ addClass: 'tracks', appendTo: this });
 		this.grid = new Component({ addClass: 'grid', appendTo: this, append: new EmptyState({ loading: true }) });
 		this.heardAt = 0;
@@ -116,7 +132,12 @@ export default class PadsView extends Room {
 	checkStudio() {
 		const away = performance.now() - this.heardAt > 3500;
 		this.away.elem.style.display = away ? '' : 'none';
-		if (away && !this.song) this.grid.options.content = new EmptyState({ icon: 'plug', title: 'Waiting for the studio', message: 'Open this song on the studio computer to play along.' });
+		if (away && !this.song)
+			this.grid.options.content = new EmptyState({
+				icon: 'plug',
+				title: 'Waiting for the studio',
+				message: 'Open this song on the studio computer to play along.',
+			});
 	}
 
 	receive(message) {
@@ -132,7 +153,8 @@ export default class PadsView extends Room {
 		if (message?.type !== 'song') return;
 		this.song = message;
 		const tracks = message.tracks || [];
-		if (!tracks.some(track => track.id === this.trackId)) this.trackId = (tracks.find(track => track.kind === 'drums') || tracks[0])?.id;
+		if (!tracks.some(track => track.id === this.trackId))
+			this.trackId = (tracks.find(track => track.kind === 'drums') || tracks[0])?.id;
 		this.showTracks();
 		this.showPads();
 	}
@@ -158,7 +180,11 @@ export default class PadsView extends Room {
 	showPads() {
 		const track = (this.song.tracks || []).find(each => each.id === this.trackId);
 		if (!track) {
-			this.grid.options.content = new EmptyState({ icon: 'drum', title: 'No instruments in this song yet', message: 'Add a drum or synth track in the studio.' });
+			this.grid.options.content = new EmptyState({
+				icon: 'drum',
+				title: 'No instruments in this song yet',
+				message: 'Add a drum or synth track in the studio.',
+			});
 			return;
 		}
 		this.grid.options.content = padsFor(track, this.song).map(({ pitch, label }) => {
@@ -171,7 +197,14 @@ export default class PadsView extends Room {
 				// eslint-disable-next-line compat/compat -- optional: phones without it just skip the buzz
 				navigator.vibrate?.(8);
 				this.held.set(event.pointerId, { pitch, pad });
-				this.send({ type: 'pad', trackId: track.id, pitch, down: true, player: this.player, velocity: event.pressure > 0 && event.pressure !== 0.5 ? Math.max(0.3, event.pressure) : 0.9 });
+				this.send({
+					type: 'pad',
+					trackId: track.id,
+					pitch,
+					down: true,
+					player: this.player,
+					velocity: event.pressure > 0 && event.pressure !== 0.5 ? Math.max(0.3, event.pressure) : 0.9,
+				});
 			};
 			const up = event => {
 				const held = this.held.get(event.pointerId);

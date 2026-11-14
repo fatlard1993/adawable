@@ -1,4 +1,17 @@
-import { Button, Component, EmptyState, FormDialog, Link, Notify, View, connectSocket, failureReason, readStorage, styled, writeStorage } from '@vanilla-bean/components';
+import {
+	Button,
+	Component,
+	EmptyState,
+	FormDialog,
+	Link,
+	Notify,
+	View,
+	connectSocket,
+	failureReason,
+	readStorage,
+	styled,
+	writeStorage,
+} from '@vanilla-bean/components';
 
 import { getAlbum, getSong, uploadAudio } from '../api';
 import { encodeWav } from '../engine/wav';
@@ -119,7 +132,11 @@ export default class KaraokeView extends Room {
 	buildRemote() {
 		const send = action => this.socket?.send({ type: 'command', action });
 		const busy = () => this.anchor.playing || this.anchor.countInBeat || this.anchor.albumPlaying;
-		this.playButton = new Button({ icon: 'play', textContent: 'Play', onPointerPress: () => send(busy() ? 'stop' : 'play') });
+		this.playButton = new Button({
+			icon: 'play',
+			textContent: 'Play',
+			onPointerPress: () => send(busy() ? 'stop' : 'play'),
+		});
 		this.recordButton = new Button({
 			icon: 'circle',
 			addClass: 'record',
@@ -131,19 +148,42 @@ export default class KaraokeView extends Room {
 		const album = Boolean(this.options.album);
 		this.remoteBar = new Component({
 			addClass: ['remote', 'away'],
-			title: album ? 'Open the album on the computer to use these' : 'Open the song on the studio computer to use these',
+			title: album
+				? 'Open the album on the computer to use these'
+				: 'Open the song on the studio computer to use these',
 			appendTo: this,
 			append: album
 				? [
-						new Button({ icon: 'backward-step', variant: 'flat', tooltip: 'Previous song', onPointerPress: () => send('previous') }),
+						new Button({
+							icon: 'backward-step',
+							variant: 'flat',
+							tooltip: 'Previous song',
+							onPointerPress: () => send('previous'),
+						}),
 						this.playButton,
-						new Button({ icon: 'forward-step', variant: 'flat', tooltip: 'Next song', onPointerPress: () => send('next') }),
+						new Button({
+							icon: 'forward-step',
+							variant: 'flat',
+							tooltip: 'Next song',
+							onPointerPress: () => send('next'),
+						}),
 					]
 				: [
-						new Button({ icon: 'backward-step', variant: 'flat', tooltip: 'Back to the start', onPointerPress: () => send('start') }),
+						new Button({
+							icon: 'backward-step',
+							variant: 'flat',
+							tooltip: 'Back to the start',
+							onPointerPress: () => send('start'),
+						}),
 						this.playButton,
 						this.recordButton,
-						(this.micButton = new Button({ icon: 'microphone', variant: 'flat', textContent: 'Sing on this phone', pressed: false, onPointerPress: () => this.toggleMic() })),
+						(this.micButton = new Button({
+							icon: 'microphone',
+							variant: 'flat',
+							textContent: 'Sing on this phone',
+							pressed: false,
+							onPointerPress: () => this.toggleMic(),
+						})),
 					],
 		});
 	}
@@ -183,7 +223,8 @@ export default class KaraokeView extends Room {
 	/** Record on this phone: the phone listens while the studio plays from the top of the bar, count-in and all */
 	async recordOnPhone() {
 		if (this.mic.recording) {
-			if (this.anchor.playing || this.anchor.countInBeat !== null) return this.socket?.send({ type: 'command', action: 'stop' });
+			if (this.anchor.playing || this.anchor.countInBeat !== null)
+				return this.socket?.send({ type: 'command', action: 'stop' });
 			return this.abandonTake("The song wasn't playing, so nothing was recorded.");
 		}
 		await this.mic.start();
@@ -193,7 +234,9 @@ export default class KaraokeView extends Room {
 		clearTimeout(this.watchdog);
 		this.watchdog = setTimeout(() => {
 			if (this.mic?.recording && this.mic.firstStep === null) {
-				this.abandonTake("The studio computer didn't start the song. Tap it once (or open the song there), then try again.");
+				this.abandonTake(
+					"The studio computer didn't start the song. Tap it once (or open the song there), then try again.",
+				);
 			}
 		}, 8000);
 	}
@@ -228,12 +271,26 @@ export default class KaraokeView extends Room {
 			});
 			return;
 		}
-		this.deliver({ type: 'phone-take', id, singer: this.singer, zeroOffset: take.zeroOffset, duration: take.buffer.duration, firstStep: take.firstStep });
+		this.deliver({
+			type: 'phone-take',
+			id,
+			singer: this.singer,
+			zeroOffset: take.zeroOffset,
+			duration: take.buffer.duration,
+			firstStep: take.firstStep,
+		});
 	}
 
 	async retryUpload(take) {
 		const id = await uploadAudio(encodeWav(take.buffer));
-		this.deliver({ type: 'phone-take', id, singer: this.singer, zeroOffset: take.zeroOffset, duration: take.buffer.duration, firstStep: take.firstStep });
+		this.deliver({
+			type: 'phone-take',
+			id,
+			singer: this.singer,
+			zeroOffset: take.zeroOffset,
+			duration: take.buffer.duration,
+			firstStep: take.firstStep,
+		});
 	}
 
 	/** Hands a take to the studio and waits to hear it landed, asking again a few times before saying it didn't */
@@ -246,7 +303,8 @@ export default class KaraokeView extends Room {
 				this.pending.delete(message.id);
 				new Notify({
 					intent: 'danger',
-					content: "The studio didn't answer, so your take isn't in the song yet. Open the song on the computer, then send it again.",
+					content:
+						"The studio didn't answer, so your take isn't in the song yet. Open the song on the computer, then send it again.",
 					actions: [{ textContent: 'Send again', onPointerPress: () => this.deliver(message) }],
 				});
 				return;
@@ -286,7 +344,8 @@ export default class KaraokeView extends Room {
 			this.anchor = { ...message, at: performance.now(), heard: true };
 			if (this.mic?.recording) {
 				this.mic.hear(message);
-				if (wasPlaying && this.mic.firstStep !== null && !message.playing && message.countInBeat === null) this.finishPhoneTake();
+				if (wasPlaying && this.mic.firstStep !== null && !message.playing && message.countInBeat === null)
+					this.finishPhoneTake();
 			}
 		}
 		if (message?.type === 'notice') new Notify({ intent: 'warning', content: message.text });

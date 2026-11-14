@@ -20,7 +20,13 @@ describe('lyrics', () => {
 	});
 
 	test('knows the line being sung and how far through it', () => {
-		const timed = timedLines([{ text: 'a', step: 16 }, { text: 'b', step: 48 }], 80);
+		const timed = timedLines(
+			[
+				{ text: 'a', step: 16 },
+				{ text: 'b', step: 48 },
+			],
+			80,
+		);
 		expect(lyricAt(timed, 0)).toEqual({ index: -1, progress: 0 });
 		expect(lyricAt(timed, 32)).toEqual({ index: 0, progress: 0.5 });
 		expect(lyricAt(timed, 80)).toEqual({ index: 1, progress: 1 });

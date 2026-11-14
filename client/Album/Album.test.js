@@ -8,7 +8,10 @@ import Album, { moved } from './Album';
 import AlbumPlayer from './AlbumPlayer';
 
 const songBody = (id, name) => {
-	const song = { ...createSong(), tracks: [createTrack({ clips: [createClip({ start: 0, length: 1, notes: [{ step: 0, pitch: 60, length: 1 }] })] })] };
+	const song = {
+		...createSong(),
+		tracks: [createTrack({ clips: [createClip({ start: 0, length: 1, notes: [{ step: 0, pitch: 60, length: 1 }] })] })],
+	};
 	return { id, name, song };
 };
 
@@ -21,7 +24,8 @@ beforeEach(() => {
 	global.fetch = async (url, options = {}) => {
 		const path = String(url).replace(/^https?:\/\/[^/]+/, '');
 		if (options.method === 'PATCH') patches.push(JSON.parse(options.body));
-		if (path === '/api/albums/a') return json({ id: 'a', name: 'First Record', cover: null, songIds: ['s1', 's2', 'gone'] });
+		if (path === '/api/albums/a')
+			return json({ id: 'a', name: 'First Record', cover: null, songIds: ['s1', 's2', 'gone'] });
 		if (path === '/api/songs') return json([songBody('s1', 'Dino Stomp'), songBody('s2', 'Space Cats')]);
 		const song = path.match(/^\/api\/songs\/(\w+)$/);
 		if (song) return json(songBody(song[1], song[1]));
@@ -79,7 +83,11 @@ describe('albums', () => {
 		await view.remote('next');
 		expect(calls.at(-1)).toEqual(['next']);
 		view.shareSong();
-		expect(sent.at(-1)).toMatchObject({ type: 'song', title: 'First Record · Dino Stomp', lyrics: [{ text: 'stomp' }] });
+		expect(sent.at(-1)).toMatchObject({
+			type: 'song',
+			title: 'First Record · Dino Stomp',
+			lyrics: [{ text: 'stomp' }],
+		});
 		view.player.index = -1;
 		view.player.song = null;
 		view.destroy();

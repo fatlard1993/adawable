@@ -21,7 +21,15 @@ export const hostGuard = ({ extra = [], interfaces = lanAddresses } = {}) => {
 	const known = () => {
 		if (!names || Date.now() - checked > REFRESH_MS) {
 			const machine = os.hostname().toLowerCase();
-			names = new Set(['localhost', '127.0.0.1', '::1', machine, `${machine}.local`, ...interfaces(), ...extra.map(name => name.toLowerCase())]);
+			names = new Set([
+				'localhost',
+				'127.0.0.1',
+				'::1',
+				machine,
+				`${machine}.local`,
+				...interfaces(),
+				...extra.map(name => name.toLowerCase()),
+			]);
 			checked = Date.now();
 		}
 		return names;

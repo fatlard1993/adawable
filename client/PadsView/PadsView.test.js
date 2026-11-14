@@ -18,8 +18,21 @@ const song = {
 
 describe('phone pads', () => {
 	test('drums get the kit, with sound pads by name; synths get eight notes up the scale', () => {
-		expect(padsFor(song.tracks[1]).map(({ label }) => label).slice(0, 3)).toEqual(['Kick', 'Bark', 'Clap']);
-		expect(padsFor(song.tracks[0], song).map(({ label }) => label)).toEqual(['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5']);
+		expect(
+			padsFor(song.tracks[1])
+				.map(({ label }) => label)
+				.slice(0, 3),
+		).toEqual(['Kick', 'Bark', 'Clap']);
+		expect(padsFor(song.tracks[0], song).map(({ label }) => label)).toEqual([
+			'C4',
+			'D4',
+			'E4',
+			'G4',
+			'A4',
+			'C5',
+			'D5',
+			'E5',
+		]);
 	});
 
 	test('starts on the drums, and a tap sends a press and a release', () => {

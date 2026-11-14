@@ -1,7 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 
 import { FakeAudioContext } from '../testing/fakeAudio';
-import { AMP_PRESETS, TUNINGS, clipCurve, detectPitch, driveGain, effectsOf, makeupGain, nearestNote, nearestString } from './effects';
+import {
+	AMP_PRESETS,
+	TUNINGS,
+	clipCurve,
+	detectPitch,
+	driveGain,
+	effectsOf,
+	makeupGain,
+	nearestNote,
+	nearestString,
+} from './effects';
 import Graph from './Graph';
 import { createSong, createTrack } from './song';
 
@@ -24,7 +34,8 @@ describe('effects', () => {
 	});
 
 	test('every preset is a full set of settings', () => {
-		for (const preset of Object.values(AMP_PRESETS)) expect(Object.keys(preset).sort()).toEqual(['bass', 'chorus', 'drive', 'label', 'mid', 'treble']);
+		for (const preset of Object.values(AMP_PRESETS))
+			expect(Object.keys(preset).sort()).toEqual(['bass', 'chorus', 'drive', 'label', 'mid', 'treble']);
 	});
 
 	test('the mixer sets each strip from its track', () => {
@@ -46,7 +57,7 @@ describe('tuner', () => {
 		expect(Math.abs(nearestNote(frequency).cents)).toBeLessThanOrEqual(2);
 	});
 
-	test("hears a low E string, and how far off it is", () => {
+	test('hears a low E string, and how far off it is', () => {
 		const frequency = detectPitch(sine(84.2), 44100);
 		const note = nearestNote(frequency);
 		expect(note).toMatchObject({ name: 'E', octave: 2 });

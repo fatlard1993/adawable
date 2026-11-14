@@ -131,7 +131,9 @@ export default class TrackHeader extends Component {
 								detail: [shown === key ? 'showing' : '', drawn.has(key) ? 'drawn' : ''].filter(Boolean).join(' · '),
 								onPointerPress: () => studio.arrangement.showLine(track.id, key),
 							})),
-							...(shown ? [{ textContent: 'Hide the line', onPointerPress: () => studio.arrangement.showLine(track.id, null) }] : []),
+							...(shown
+								? [{ textContent: 'Hide the line', onPointerPress: () => studio.arrangement.showLine(track.id, null) }]
+								: []),
 						];
 						this.linesMenu.open({ anchor: this.linesButton });
 					},
@@ -189,7 +191,10 @@ export default class TrackHeader extends Component {
 
 		element.elem.addEventListener('pointerdown', event => {
 			if (event.target.closest('button, select, input')) return;
-			studio.select({ trackId: track.id, clipId: studio.selection.trackId === track.id ? studio.selection.clipId : null });
+			studio.select({
+				trackId: track.id,
+				clipId: studio.selection.trackId === track.id ? studio.selection.clipId : null,
+			});
 		});
 
 		const menu = (this.menu = new ContextMenu({

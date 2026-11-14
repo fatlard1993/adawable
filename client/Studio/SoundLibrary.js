@@ -1,4 +1,15 @@
-import { Button, Card, Code, Component, Dialog, EmptyState, Notify, SectionLabel, failureReason, styled } from '@vanilla-bean/components';
+import {
+	Button,
+	Card,
+	Code,
+	Component,
+	Dialog,
+	EmptyState,
+	Notify,
+	SectionLabel,
+	failureReason,
+	styled,
+} from '@vanilla-bean/components';
 
 import { deleteSound, getSounds } from '../api';
 import { isKidMode } from '../kidMode';
@@ -52,14 +63,23 @@ export default async function soundLibrary(studio) {
 	const load = async () => {
 		const result = await getSounds();
 		if (result.status === 'error') {
-			list.options.content = new EmptyState({ icon: 'triangle-exclamation', title: "Couldn't load the sounds", message: failureReason(result), action: { textContent: 'Try again', onPointerPress: load } });
+			list.options.content = new EmptyState({
+				icon: 'triangle-exclamation',
+				title: "Couldn't load the sounds",
+				message: failureReason(result),
+				action: { textContent: 'Try again', onPointerPress: load },
+			});
 			return;
 		}
 		const sounds = result.body.sort((a, b) => (b.recordedAt || 0) - (a.recordedAt || 0));
 		if (sounds.length !== studio.sounds?.length) studio.loadSounds();
 		list.options.content = sounds.length
 			? sounds.map(sound => row(sound))
-			: new EmptyState({ icon: 'paw', title: 'No sounds yet', message: 'Record some with a phone: barks, bleats, buckets, anything.' });
+			: new EmptyState({
+					icon: 'paw',
+					title: 'No sounds yet',
+					message: 'Record some with a phone: barks, bleats, buckets, anything.',
+				});
 	};
 
 	const row = sound =>
@@ -79,11 +99,31 @@ export default async function soundLibrary(studio) {
 				addClass: 'about',
 				append: [
 					new Component({ addClass: 'name', textContent: sound.name }),
-					new Component({ addClass: 'detail', textContent: [sound.by, sound.duration ? `${sound.duration.toFixed(1)}s` : '', sound.recordedAt ? new Date(sound.recordedAt).toLocaleDateString() : ''].filter(Boolean).join(' · ') }),
+					new Component({
+						addClass: 'detail',
+						textContent: [
+							sound.by,
+							sound.duration ? `${sound.duration.toFixed(1)}s` : '',
+							sound.recordedAt ? new Date(sound.recordedAt).toLocaleDateString() : '',
+						]
+							.filter(Boolean)
+							.join(' · '),
+					}),
 				],
 			}),
-			new Button({ icon: 'plus', textContent: 'Add to song', size: 'small', onPointerPress: () => studio.addSound(sound) }),
-			new Button({ icon: 'music', textContent: 'Play on keys', size: 'small', variant: 'flat', onPointerPress: () => studio.soundInstrument(sound) }),
+			new Button({
+				icon: 'plus',
+				textContent: 'Add to song',
+				size: 'small',
+				onPointerPress: () => studio.addSound(sound),
+			}),
+			new Button({
+				icon: 'music',
+				textContent: 'Play on keys',
+				size: 'small',
+				variant: 'flat',
+				onPointerPress: () => studio.soundInstrument(sound),
+			}),
 			...(isKidMode()
 				? []
 				: [
@@ -92,9 +132,18 @@ export default async function soundLibrary(studio) {
 							variant: 'flat',
 							tooltip: 'Take it out of the library (songs using it keep it)',
 							onPointerPress: async () => {
-								if (!(await Dialog.confirm({ header: `Remove "${sound.name}" from the library?`, body: 'Songs that use it keep it.', confirmLabel: 'Remove', intent: 'danger' }))) return;
+								if (
+									!(await Dialog.confirm({
+										header: `Remove "${sound.name}" from the library?`,
+										body: 'Songs that use it keep it.',
+										confirmLabel: 'Remove',
+										intent: 'danger',
+									}))
+								)
+									return;
 								const result = await deleteSound(sound.id);
-								if (result.status === 'error') new Notify({ intent: 'danger', content: `Couldn't remove it: ${failureReason(result)}` });
+								if (result.status === 'error')
+									new Notify({ intent: 'danger', content: `Couldn't remove it: ${failureReason(result)}` });
 								load();
 							},
 						}),
@@ -112,7 +161,11 @@ export default async function soundLibrary(studio) {
 					new Component({
 						style: { flex: 1, minWidth: '200px' },
 						append: [
-							new Component({ addClass: 'note', textContent: 'Scan this with a phone on the Wi-Fi, then head outside. Recordings stay on the phone if the Wi-Fi drops, and show up here when it comes back.' }),
+							new Component({
+								addClass: 'note',
+								textContent:
+									'Scan this with a phone on the Wi-Fi, then head outside. Recordings stay on the phone if the Wi-Fi drops, and show up here when it comes back.',
+							}),
 							new Code({ code: link, language: 'url', copyButton: true }),
 						],
 					}),

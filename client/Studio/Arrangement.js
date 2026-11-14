@@ -1,13 +1,46 @@
-import { Button, Component, ContextMenu, Elem, readStorage, styled, theme, writeStorage } from '@vanilla-bean/components';
+import {
+	Button,
+	Component,
+	ContextMenu,
+	Elem,
+	readStorage,
+	styled,
+	theme,
+	writeStorage,
+} from '@vanilla-bean/components';
 
 import { LINES, sortPoints } from '../engine/automation';
 import { STEPS_PER_BAR } from '../engine/music';
-import { TRACK_KINDS, clipAt, nextClip, sectionAt, sectionSpans, createClip, createTrack, findClip, findTrack, fits, songEnd, trimNotes, trimStart, uid } from '../engine/song';
+import {
+	TRACK_KINDS,
+	clipAt,
+	nextClip,
+	sectionAt,
+	sectionSpans,
+	createClip,
+	createTrack,
+	findClip,
+	findTrack,
+	fits,
+	songEnd,
+	trimNotes,
+	trimStart,
+	uid,
+} from '../engine/song';
 
 import { takeIndex } from '../engine/takes';
 import { isKidMode } from '../kidMode';
-import { HEADER_WIDTH, ROW_HEIGHT, RULER_HEIGHT, SECTION_HEIGHT, css, fit, holdForMenu, pointer, roundRect } from './canvas';
-
+import {
+	HEADER_WIDTH,
+	ROW_HEIGHT,
+	RULER_HEIGHT,
+	SECTION_HEIGHT,
+	css,
+	fit,
+	holdForMenu,
+	pointer,
+	roundRect,
+} from './canvas';
 
 import { peaks } from './peaks';
 import { addSectionAt, arrangeSection, loopSection, removeSection, renameSection } from './sections';
@@ -111,10 +144,14 @@ export default class Arrangement extends Component {
 				...Object.entries(TRACK_KINDS)
 					.filter(([kind]) => !isKidMode() || kind !== 'audio')
 					.map(([kind, { label }]) => ({
-					textContent: `${label} track`,
-					onPointerPress: () => this.addTrack(kind),
-				})),
-				{ textContent: 'Roll a whole song', detail: 'New drums, bass, chords and melody', onPointerPress: () => studio.rollWholeSong() },
+						textContent: `${label} track`,
+						onPointerPress: () => this.addTrack(kind),
+					})),
+				{
+					textContent: 'Roll a whole song',
+					detail: 'New drums, bass, chords and melody',
+					onPointerPress: () => studio.rollWholeSong(),
+				},
 			],
 		});
 		const addButton = new Button({
@@ -129,8 +166,20 @@ export default class Arrangement extends Component {
 			appendTo: grid,
 			append: [
 				addButton,
-				new Button({ icon: 'magnifying-glass-minus', variant: 'flat', size: 'small', tooltip: 'Zoom out (Ctrl+scroll)', onPointerPress: () => this.zoomBy(0.5) }),
-				new Button({ icon: 'magnifying-glass-plus', variant: 'flat', size: 'small', tooltip: 'Zoom in (Ctrl+scroll)', onPointerPress: () => this.zoomBy(2) }),
+				new Button({
+					icon: 'magnifying-glass-minus',
+					variant: 'flat',
+					size: 'small',
+					tooltip: 'Zoom out (Ctrl+scroll)',
+					onPointerPress: () => this.zoomBy(0.5),
+				}),
+				new Button({
+					icon: 'magnifying-glass-plus',
+					variant: 'flat',
+					size: 'small',
+					tooltip: 'Zoom in (Ctrl+scroll)',
+					onPointerPress: () => this.zoomBy(2),
+				}),
 			],
 		});
 
@@ -261,7 +310,12 @@ export default class Arrangement extends Component {
 		const numbers = RULER_HEIGHT - SECTION_HEIGHT;
 		if (song.loop.end > song.loop.start) {
 			ruler.fillStyle = css(colors.yellow, song.loop.on ? 0.45 : 0.15);
-			ruler.fillRect(song.loop.start * this.barWidth, SECTION_HEIGHT, (song.loop.end - song.loop.start) * this.barWidth, numbers);
+			ruler.fillRect(
+				song.loop.start * this.barWidth,
+				SECTION_HEIGHT,
+				(song.loop.end - song.loop.start) * this.barWidth,
+				numbers,
+			);
 		}
 		ruler.font = '12px sans-serif';
 		ruler.textBaseline = 'middle';
@@ -306,7 +360,11 @@ export default class Arrangement extends Component {
 		if (!sections.length) {
 			ruler.fillStyle = css(colors.white, 0.35);
 			ruler.font = '11px sans-serif';
-			ruler.fillText('Right-click (or hold) here to name a part of the song: Verse, Chorus...', 6, SECTION_HEIGHT / 2 + 1);
+			ruler.fillText(
+				'Right-click (or hold) here to name a part of the song: Verse, Chorus...',
+				6,
+				SECTION_HEIGHT / 2 + 1,
+			);
 		}
 
 		const context = fit(this.canvas.elem, visible, height);
@@ -350,7 +408,9 @@ export default class Arrangement extends Component {
 		}
 
 		song.tracks.forEach((track, row) => track.clips.forEach(clip => this.drawClip(context, track, clip, row)));
-		song.tracks.forEach((track, row) => this.automating.has(track.id) && this.drawAutomation(context, track, row, width));
+		song.tracks.forEach(
+			(track, row) => this.automating.has(track.id) && this.drawAutomation(context, track, row, width),
+		);
 	}
 
 	/** Shows a track's line for one control, or hides it with null */
@@ -403,7 +463,11 @@ export default class Arrangement extends Component {
 
 	/** The point under the pointer on a track's volume line, if any */
 	pointAt(track, row, x, y) {
-		return (track.automation?.[this.automating.get(track.id)] || []).find(point => Math.abs((point.step / STEPS_PER_BAR) * this.barWidth - x) < 9 && Math.abs(this.pointY(row, point.value) - y) < 9);
+		return (track.automation?.[this.automating.get(track.id)] || []).find(
+			point =>
+				Math.abs((point.step / STEPS_PER_BAR) * this.barWidth - x) < 9 &&
+				Math.abs(this.pointY(row, point.value) - y) < 9,
+		);
 	}
 
 	automationDrag(track, row, x, y) {
@@ -634,13 +698,35 @@ export default class Arrangement extends Component {
 			studio.select({ trackId: track.id, clipId: clip.id });
 			const hasNext = Boolean(nextClip(track, clip));
 			this.clipMenu.options.items = [
-				{ textContent: 'Split here', detail: 'At the nearest bar line', onPointerPress: () => studio.splitSelected(this.menuBar) },
+				{
+					textContent: 'Split here',
+					detail: 'At the nearest bar line',
+					onPointerPress: () => studio.splitSelected(this.menuBar),
+				},
 				{ textContent: 'Duplicate', detail: 'Ctrl+D', onPointerPress: () => studio.duplicateSelected() },
 				{ heading: 'Fades' },
-				{ textContent: 'Fade in', detail: clip.fadeIn ? '✓ over a bar' : 'Over a bar', onPointerPress: () => studio.fadeSelected('fadeIn') },
-				{ textContent: 'Fade out', detail: clip.fadeOut || clip.crossOut ? '✓ over a bar' : 'Over a bar', onPointerPress: () => studio.fadeSelected('fadeOut') },
-				...(hasNext ? [{ textContent: 'Crossfade into the next clip', detail: 'Blend the two over half a bar', onPointerPress: () => studio.crossfadeSelected() }] : []),
-				...(clip.fadeIn || clip.fadeOut || clip.crossOut ? [{ textContent: 'No fades', onPointerPress: () => studio.fadeSelected(null) }] : []),
+				{
+					textContent: 'Fade in',
+					detail: clip.fadeIn ? '✓ over a bar' : 'Over a bar',
+					onPointerPress: () => studio.fadeSelected('fadeIn'),
+				},
+				{
+					textContent: 'Fade out',
+					detail: clip.fadeOut || clip.crossOut ? '✓ over a bar' : 'Over a bar',
+					onPointerPress: () => studio.fadeSelected('fadeOut'),
+				},
+				...(hasNext
+					? [
+							{
+								textContent: 'Crossfade into the next clip',
+								detail: 'Blend the two over half a bar',
+								onPointerPress: () => studio.crossfadeSelected(),
+							},
+						]
+					: []),
+				...(clip.fadeIn || clip.fadeOut || clip.crossOut
+					? [{ textContent: 'No fades', onPointerPress: () => studio.fadeSelected(null) }]
+					: []),
 				{ heading: '' },
 				{ textContent: 'Delete', detail: 'Delete key', onPointerPress: () => studio.deleteSelected() },
 			];
@@ -676,7 +762,12 @@ export default class Arrangement extends Component {
 		if (drag.mode === 'start') {
 			const start = Math.round(bar);
 			const end = clip.start + clip.length;
-			if (start !== clip.start && start < end && fits(track, start, end - start, clip.id) && trimStart(clip, start, studio.barSeconds)) {
+			if (
+				start !== clip.start &&
+				start < end &&
+				fits(track, start, end - start, clip.id) &&
+				trimStart(clip, start, studio.barSeconds)
+			) {
 				studio.changed();
 			}
 			return;
@@ -695,7 +786,8 @@ export default class Arrangement extends Component {
 		const start = Math.max(0, Math.round(bar - drag.grab));
 		const target = song.tracks[Math.floor(y / ROW_HEIGHT)];
 		let destination = track;
-		if (target && target !== track && target.kind === track.kind && fits(target, start, clip.length)) destination = target;
+		if (target && target !== track && target.kind === track.kind && fits(target, start, clip.length))
+			destination = target;
 
 		if (destination !== track) {
 			track.clips.splice(track.clips.indexOf(clip), 1);
@@ -750,12 +842,24 @@ export default class Arrangement extends Component {
 					? [
 							{ heading: section.name },
 							{ textContent: 'Loop this section', onPointerPress: () => loopSection(studio, section.id) },
-							{ textContent: 'Duplicate', detail: 'Plays it again straight after', onPointerPress: () => arrangeSection(studio, 'duplicate', section.id) },
+							{
+								textContent: 'Duplicate',
+								detail: 'Plays it again straight after',
+								onPointerPress: () => arrangeSection(studio, 'duplicate', section.id),
+							},
 							{ textContent: 'Move earlier', onPointerPress: () => arrangeSection(studio, 'earlier', section.id) },
 							{ textContent: 'Move later', onPointerPress: () => arrangeSection(studio, 'later', section.id) },
 							{ textContent: 'Rename', onPointerPress: () => renameSection(studio, section.id) },
-							{ textContent: 'Remove the marker', detail: 'The music stays', onPointerPress: () => removeSection(studio, section.id) },
-							{ textContent: 'Delete with its music', detail: 'The song closes up', onPointerPress: () => arrangeSection(studio, 'delete', section.id) },
+							{
+								textContent: 'Remove the marker',
+								detail: 'The music stays',
+								onPointerPress: () => removeSection(studio, section.id),
+							},
+							{
+								textContent: 'Delete with its music',
+								detail: 'The song closes up',
+								onPointerPress: () => arrangeSection(studio, 'delete', section.id),
+							},
 						]
 					: []),
 			];

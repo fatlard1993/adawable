@@ -25,7 +25,8 @@ let softClip;
 export const clipCurve = () => {
 	if (!softClip) {
 		softClip = new Float32Array(2049);
-		for (let index = 0; index < softClip.length; index++) softClip[index] = Math.tanh(((index / 1024) - 1) * 3) / Math.tanh(3);
+		for (let index = 0; index < softClip.length; index++)
+			softClip[index] = Math.tanh((index / 1024 - 1) * 3) / Math.tanh(3);
 	}
 	return softClip;
 };
@@ -49,7 +50,11 @@ export const detectPitch = (data, sampleRate) => {
 	let bestValue = 0;
 	const threshold = Math.max(...correlation) * 0.9;
 	for (let lag = minLag + 1; lag < maxLag; lag++) {
-		if (correlation[lag] > threshold && correlation[lag] >= correlation[lag - 1] && correlation[lag] >= correlation[lag + 1]) {
+		if (
+			correlation[lag] > threshold &&
+			correlation[lag] >= correlation[lag - 1] &&
+			correlation[lag] >= correlation[lag + 1]
+		) {
 			best = lag;
 			bestValue = correlation[lag];
 			break;
@@ -67,7 +72,11 @@ export const detectPitch = (data, sampleRate) => {
 export const nearestNote = frequency => {
 	const exact = 69 + 12 * Math.log2(frequency / 440);
 	const pitch = Math.round(exact);
-	return { name: NOTE_NAMES[((pitch % 12) + 12) % 12], octave: Math.floor(pitch / 12) - 1, cents: Math.round((exact - pitch) * 100) };
+	return {
+		name: NOTE_NAMES[((pitch % 12) + 12) % 12],
+		octave: Math.floor(pitch / 12) - 1,
+		cents: Math.round((exact - pitch) * 100),
+	};
 };
 
 export const TUNINGS = {

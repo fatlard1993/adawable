@@ -1,6 +1,8 @@
 module.exports = {
 	skipWords: [
 		'adawable',
+		'uint',
+		'Uint',
 		'arrowleft',
 		'arrowright',
 		'crossfade',
@@ -33,7 +35,6 @@ module.exports = {
 		'fi',
 		'Fi',
 		'lan',
-		'Pv4',
 		'fx',
 		'shaper',
 		'Shaper',
@@ -116,4 +117,5 @@ module.exports = {
 		'utf',
 		'xml',
 	],
+	skipIfMatch: ['^IPv4$'],
 };

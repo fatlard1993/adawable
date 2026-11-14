@@ -16,7 +16,12 @@ describe('clip fades', () => {
 	test('notes in a fading clip play softer', async () => {
 		global.AudioContext = FakeAudioContext;
 		const engine = new Engine();
-		const clip = createClip({ start: 0, length: 1, notes: [0, 4, 8, 12].map(step => ({ step, pitch: 60, length: 1, velocity: 1 })), fadeIn: 2.4 * 0.5 });
+		const clip = createClip({
+			start: 0,
+			length: 1,
+			notes: [0, 4, 8, 12].map(step => ({ step, pitch: 60, length: 1, velocity: 1 })),
+			fadeIn: 2.4 * 0.5,
+		});
 		const song = { ...createSong(), bpm: 100, tracks: [createTrack({ instrument: 'midi', clips: [clip] })] };
 		engine.setSong(song);
 		const sent = [];

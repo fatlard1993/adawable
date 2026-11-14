@@ -12,7 +12,8 @@ export const loopTakes = ({ id, trim, duration, loopSeconds }) => {
 	const takes = [];
 	for (let pass = 0; pass * loopSeconds < recorded; pass++) {
 		const heard = Math.min(loopSeconds, recorded - pass * loopSeconds);
-		if (pass === 0 || heard >= loopSeconds * KEEP_SHARE) takes.push({ id, trim: trim + pass * loopSeconds, full: heard >= loopSeconds - 0.01 });
+		if (pass === 0 || heard >= loopSeconds * KEEP_SHARE)
+			takes.push({ id, trim: trim + pass * loopSeconds, full: heard >= loopSeconds - 0.01 });
 	}
 	return takes;
 };
@@ -23,14 +24,17 @@ export const lastFullTake = takes => {
 };
 
 export const takeIndex = clip =>
-	clip.takes ? clip.takes.findIndex(take => take.id === clip.audio?.id && Math.abs(take.trim - clip.audio.trim) < 0.001) : -1;
+	clip.takes
+		? clip.takes.findIndex(take => take.id === clip.audio?.id && Math.abs(take.trim - clip.audio.trim) < 0.001)
+		: -1;
 
 /**
  * Where a take recorded on another device lands: `zeroOffset` is how far into the recording the song's first step
  * fell, so the clip starts on the bar the singer came in at and its trim lines the recording up with the song
  */
 export const placeTake = ({ zeroOffset, duration, firstStep, barSeconds }) => {
-	if (![zeroOffset, duration, firstStep, barSeconds].every(Number.isFinite) || barSeconds <= 0 || duration <= 0) return null;
+	if (![zeroOffset, duration, firstStep, barSeconds].every(Number.isFinite) || barSeconds <= 0 || duration <= 0)
+		return null;
 	const sounding = Math.max(0, Math.floor(firstStep / STEPS_PER_BAR));
 	const start = Math.max(sounding, Math.ceil(-zeroOffset / barSeconds - 1e-9));
 	const trim = Math.max(0, zeroOffset + start * barSeconds);

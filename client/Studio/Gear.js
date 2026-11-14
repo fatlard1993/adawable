@@ -69,7 +69,9 @@ export default class Gear extends EventTarget {
 	async openInput() {
 		if (this.stream?.active) return this.stream;
 		if (!navigator.mediaDevices?.getUserMedia) {
-			throw new Error('this page needs to be opened at localhost (or the secure address) for the browser to share an input');
+			throw new Error(
+				'this page needs to be opened at localhost (or the secure address) for the browser to share an input',
+			);
 		}
 		const { audioInput } = this.settings;
 		this.stream = await navigator.mediaDevices.getUserMedia({

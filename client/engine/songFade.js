@@ -6,6 +6,7 @@ export const songGain = (step, { fadeIn = 0, fadeOut = 0, endStep = 0, stepsPerB
 	const inSteps = fadeIn * stepsPerBar;
 	const outSteps = fadeOut * stepsPerBar;
 	if (inSteps > 0 && step < inSteps) gain = Math.min(gain, step / inSteps);
-	if (outSteps > 0 && endStep > 0 && step > endStep - outSteps) gain = Math.min(gain, Math.max(0, (endStep - step) / outSteps));
+	if (outSteps > 0 && endStep > 0 && step > endStep - outSteps)
+		gain = Math.min(gain, Math.max(0, (endStep - step) / outSteps));
 	return gain;
 };

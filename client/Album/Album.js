@@ -122,7 +122,14 @@ export default class Album extends View {
 			},
 			state: () => {
 				const { engine } = this.player;
-				return { playing: engine.playing, step: engine.currentStep(), bpm: engine.song?.bpm || 100, countInBeat: null, album: true, albumPlaying: this.player.playing };
+				return {
+					playing: engine.playing,
+					step: engine.currentStep(),
+					bpm: engine.song?.bpm || 100,
+					countInBeat: null,
+					album: true,
+					albumPlaying: this.player.playing,
+				};
 			},
 			onMessage: message => message?.type === 'command' && this.remote(message.action),
 		});
@@ -142,7 +149,16 @@ export default class Album extends View {
 			variant: 'bar',
 			heading: 'Album',
 			appendTo: this,
-			append: [new Link({ icon: 'arrow-left', addClass: 'start', variant: 'flat', href: `#${paths.songs}`, 'aria-label': 'All songs', tooltip: false })],
+			append: [
+				new Link({
+					icon: 'arrow-left',
+					addClass: 'start',
+					variant: 'flat',
+					href: `#${paths.songs}`,
+					'aria-label': 'All songs',
+					tooltip: false,
+				}),
+			],
 		});
 		this.content = new Content({ column: true, appendTo: this, content: new EmptyState({ loading: true }) });
 		this.load();
@@ -190,7 +206,8 @@ export default class Album extends View {
 		Object.assign(this.album, changes);
 		this.refresh();
 		const result = await updateAlbum(this.album.id, { body: { ...changes, updated: Date.now() } });
-		if (result.status === 'error') new Notify({ intent: 'danger', content: `Couldn't save the album: ${failureReason(result)}` });
+		if (result.status === 'error')
+			new Notify({ intent: 'danger', content: `Couldn't save the album: ${failureReason(result)}` });
 		return result;
 	}
 
@@ -202,21 +219,50 @@ export default class Album extends View {
 		this.bar.empty();
 		const tracks = album.songIds.filter(id => this.songs.has(id));
 		this.bar.append([
-			new Link({ icon: 'arrow-left', addClass: 'start', variant: 'flat', href: `#${paths.songs}`, 'aria-label': 'All songs', tooltip: false }),
+			new Link({
+				icon: 'arrow-left',
+				addClass: 'start',
+				variant: 'flat',
+				href: `#${paths.songs}`,
+				'aria-label': 'All songs',
+				tooltip: false,
+			}),
 			player.playing
 				? new Button({ icon: 'stop', textContent: 'Stop', onPointerPress: () => player.stop() })
-				: new Button({ icon: 'play', textContent: 'Play album', disabled: !tracks.length, onPointerPress: () => player.play(tracks) }),
-			new Button({ icon: 'palette', variant: 'flat', tooltip: 'Draw the album cover', onPointerPress: () => this.drawCover() }),
-			new Button({ icon: 'mobile-screen', variant: 'flat', tooltip: 'Open on a phone or tablet', onPointerPress: () => showOnScreen(paths.albumKaraoke(album.id), { sing: false }) }),
+				: new Button({
+						icon: 'play',
+						textContent: 'Play album',
+						disabled: !tracks.length,
+						onPointerPress: () => player.play(tracks),
+					}),
+			new Button({
+				icon: 'palette',
+				variant: 'flat',
+				tooltip: 'Draw the album cover',
+				onPointerPress: () => this.drawCover(),
+			}),
+			new Button({
+				icon: 'mobile-screen',
+				variant: 'flat',
+				tooltip: 'Open on a phone or tablet',
+				onPointerPress: () => showOnScreen(paths.albumKaraoke(album.id), { sing: false }),
+			}),
 			...(isKidMode()
 				? []
 				: [
 						new Button({ icon: 'pen', variant: 'flat', tooltip: 'Rename', onPointerPress: () => this.rename() }),
-						new Button({ icon: 'trash', variant: 'flat', tooltip: 'Delete the album', onPointerPress: () => this.remove() }),
+						new Button({
+							icon: 'trash',
+							variant: 'flat',
+							tooltip: 'Delete the album',
+							onPointerPress: () => this.remove(),
+						}),
 					]),
 		]);
 
-		const art = album.cover ? new Elem({ tag: 'canvas', role: 'img', 'aria-label': `${album.name} cover` }) : new Component({ addClass: 'no-cover', textContent: '💿' });
+		const art = album.cover
+			? new Elem({ tag: 'canvas', role: 'img', 'aria-label': `${album.name} cover` })
+			: new Component({ addClass: 'no-cover', textContent: '💿' });
 		if (album.cover) renderCover(art.elem, album.cover, 280);
 
 		const playingId = player.playing ? player.songIds[player.index] : null;
@@ -229,10 +275,32 @@ export default class Album extends View {
 					addClass: 'name',
 					append: [song.name, playingId === id ? new Component({ addClass: 'now', textContent: 'Playing now' }) : null],
 				}),
-				new Button({ icon: 'play', variant: 'flat', tooltip: `Play from ${song.name}`, onPointerPress: () => player.play(tracks, index) }),
-				new Button({ icon: 'arrow-up', variant: 'flat', tooltip: 'Move up', disabled: index === 0, onPointerPress: () => this.save({ songIds: moved(tracks, index, -1) }) }),
-				new Button({ icon: 'arrow-down', variant: 'flat', tooltip: 'Move down', disabled: index === tracks.length - 1, onPointerPress: () => this.save({ songIds: moved(tracks, index, 1) }) }),
-				new Button({ icon: 'xmark', variant: 'flat', tooltip: 'Take it off the album', onPointerPress: () => this.save({ songIds: tracks.filter(each => each !== id) }) }),
+				new Button({
+					icon: 'play',
+					variant: 'flat',
+					tooltip: `Play from ${song.name}`,
+					onPointerPress: () => player.play(tracks, index),
+				}),
+				new Button({
+					icon: 'arrow-up',
+					variant: 'flat',
+					tooltip: 'Move up',
+					disabled: index === 0,
+					onPointerPress: () => this.save({ songIds: moved(tracks, index, -1) }),
+				}),
+				new Button({
+					icon: 'arrow-down',
+					variant: 'flat',
+					tooltip: 'Move down',
+					disabled: index === tracks.length - 1,
+					onPointerPress: () => this.save({ songIds: moved(tracks, index, 1) }),
+				}),
+				new Button({
+					icon: 'xmark',
+					variant: 'flat',
+					tooltip: 'Take it off the album',
+					onPointerPress: () => this.save({ songIds: tracks.filter(each => each !== id) }),
+				}),
 			);
 		});
 
@@ -245,8 +313,21 @@ export default class Album extends View {
 						new Component({
 							addClass: 'tracks',
 							append: [
-								...(rows.length ? rows : [new EmptyState({ icon: 'compact-disc', title: 'No songs on it yet', message: 'Add the songs that belong on this album.' })]),
-								new Button({ icon: 'plus', textContent: 'Add songs', variant: 'flat', onPointerPress: () => this.addSongs() }),
+								...(rows.length
+									? rows
+									: [
+											new EmptyState({
+												icon: 'compact-disc',
+												title: 'No songs on it yet',
+												message: 'Add the songs that belong on this album.',
+											}),
+										]),
+								new Button({
+									icon: 'plus',
+									textContent: 'Add songs',
+									variant: 'flat',
+									onPointerPress: () => this.addSongs(),
+								}),
 							],
 						}),
 					],
@@ -264,7 +345,9 @@ export default class Album extends View {
 					pressed: this.album.songIds.includes(song.id),
 					onPointerPress: () => {
 						const on = this.album.songIds.includes(song.id);
-						this.save({ songIds: on ? this.album.songIds.filter(id => id !== song.id) : [...this.album.songIds, song.id] });
+						this.save({
+							songIds: on ? this.album.songIds.filter(id => id !== song.id) : [...this.album.songIds, song.id],
+						});
 						chip(song.id).options.pressed = !on;
 					},
 				}),
@@ -273,14 +356,21 @@ export default class Album extends View {
 		new Dialog({
 			header: `Songs on ${this.album.name}`,
 			size: 'fit',
-			body: new Component({ style: { display: 'flex', flexWrap: 'wrap', gap: '6px' }, append: chips.length ? chips : 'Make some songs first!' }),
+			body: new Component({
+				style: { display: 'flex', flexWrap: 'wrap', gap: '6px' },
+				append: chips.length ? chips : 'Make some songs first!',
+			}),
 			buttons: ['Done'],
 			onButtonPress: ({ closeDialog }) => closeDialog(),
 		});
 	}
 
 	drawCover() {
-		coverEditor({ cover: this.album.cover, title: `A cover for ${this.album.name}`, onSave: cover => this.save({ cover }) });
+		coverEditor({
+			cover: this.album.cover,
+			title: `A cover for ${this.album.name}`,
+			onSave: cover => this.save({ cover }),
+		});
 	}
 
 	rename() {
@@ -301,7 +391,8 @@ export default class Album extends View {
 		});
 		if (!confirmed) return;
 		const result = await deleteAlbum(this.album.id);
-		if (result.status === 'error') new Notify({ intent: 'danger', content: `Couldn't delete it: ${failureReason(result)}` });
+		if (result.status === 'error')
+			new Notify({ intent: 'danger', content: `Couldn't delete it: ${failureReason(result)}` });
 		else window.location.hash = `#${paths.songs}`;
 	}
 }

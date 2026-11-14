@@ -9,15 +9,91 @@ export const DRUM_KITS = {
 };
 
 export const SYNTHS = {
-	keys: { label: 'Keys', waves: ['triangle', 'sine'], attack: 0.005, decay: 0.6, sustain: 0.25, release: 0.3, cutoff: 4000 },
-	bass: { label: 'Bass', waves: ['sawtooth'], octave: -1, attack: 0.005, decay: 0.2, sustain: 0.6, release: 0.1, cutoff: 900, sweep: 1800, q: 6 },
-	lead: { label: 'Lead', waves: ['square'], attack: 0.01, decay: 0.1, sustain: 0.7, release: 0.15, cutoff: 3000, vibrato: 5 },
-	pad: { label: 'Dreamy pad', waves: ['sawtooth', 'sawtooth'], detune: 12, attack: 0.5, decay: 0.5, sustain: 0.8, release: 1.2, cutoff: 1600 },
-	pluck: { label: 'Pluck', waves: ['sawtooth'], attack: 0.002, decay: 0.25, sustain: 0, release: 0.2, cutoff: 600, sweep: 5000, q: 3 },
+	keys: {
+		label: 'Keys',
+		waves: ['triangle', 'sine'],
+		attack: 0.005,
+		decay: 0.6,
+		sustain: 0.25,
+		release: 0.3,
+		cutoff: 4000,
+	},
+	bass: {
+		label: 'Bass',
+		waves: ['sawtooth'],
+		octave: -1,
+		attack: 0.005,
+		decay: 0.2,
+		sustain: 0.6,
+		release: 0.1,
+		cutoff: 900,
+		sweep: 1800,
+		q: 6,
+	},
+	lead: {
+		label: 'Lead',
+		waves: ['square'],
+		attack: 0.01,
+		decay: 0.1,
+		sustain: 0.7,
+		release: 0.15,
+		cutoff: 3000,
+		vibrato: 5,
+	},
+	pad: {
+		label: 'Dreamy pad',
+		waves: ['sawtooth', 'sawtooth'],
+		detune: 12,
+		attack: 0.5,
+		decay: 0.5,
+		sustain: 0.8,
+		release: 1.2,
+		cutoff: 1600,
+	},
+	pluck: {
+		label: 'Pluck',
+		waves: ['sawtooth'],
+		attack: 0.002,
+		decay: 0.25,
+		sustain: 0,
+		release: 0.2,
+		cutoff: 600,
+		sweep: 5000,
+		q: 3,
+	},
 	bell: { label: 'Bell', waves: ['sine'], fm: 3.5, attack: 0.002, decay: 1.2, sustain: 0, release: 0.8, cutoff: 8000 },
-	chip: { label: 'Video game', waves: ['square'], attack: 0.001, decay: 0.05, sustain: 0.6, release: 0.05, cutoff: 12000 },
-	organ: { label: 'Organ', waves: ['sine', 'sine', 'sine'], harmonics: [1, 2, 4], attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.08, cutoff: 6000 },
-	wobble: { label: 'Wobble bass', waves: ['sawtooth', 'square'], octave: -1, detune: 8, attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.1, cutoff: 500, wobble: 4, q: 8 },
+	chip: {
+		label: 'Video game',
+		waves: ['square'],
+		attack: 0.001,
+		decay: 0.05,
+		sustain: 0.6,
+		release: 0.05,
+		cutoff: 12000,
+	},
+	organ: {
+		label: 'Organ',
+		waves: ['sine', 'sine', 'sine'],
+		harmonics: [1, 2, 4],
+		attack: 0.01,
+		decay: 0.1,
+		sustain: 0.9,
+		release: 0.08,
+		cutoff: 6000,
+	},
+	wobble: {
+		label: 'Wobble bass',
+		waves: ['sawtooth', 'square'],
+		octave: -1,
+		detune: 8,
+		attack: 0.01,
+		decay: 0.1,
+		sustain: 0.9,
+		release: 0.1,
+		cutoff: 500,
+		wobble: 4,
+		q: 8,
+	},
 };
 
 const noiseBuffers = new WeakMap();
@@ -66,7 +142,8 @@ const hiss = (context, destination, time, { filter = 'highpass', frequency: cuto
 };
 
 const drumVoices = [
-	(c, d, t, k, v) => tone(c, d, t, { from: 150 * k.tune, to: 45 * k.tune, sweep: 0.12, peak: v, decay: 0.45 * k.decay }),
+	(c, d, t, k, v) =>
+		tone(c, d, t, { from: 150 * k.tune, to: 45 * k.tune, sweep: 0.12, peak: v, decay: 0.45 * k.decay }),
 	(c, d, t, k, v) => {
 		tone(c, d, t, { type: 'triangle', from: 220 * k.tune, to: 160 * k.tune, peak: v * 0.5, decay: 0.12 * k.decay });
 		hiss(c, d, t, { frequency: 1800 * k.tone, peak: v * 0.6, decay: 0.2 * k.decay });
@@ -78,11 +155,19 @@ const drumVoices = [
 	},
 	(c, d, t, k, v) => hiss(c, d, t, { frequency: 7000 * k.tone, peak: v * 0.35, decay: 0.05 * k.decay }),
 	(c, d, t, k, v) => hiss(c, d, t, { frequency: 6000 * k.tone, peak: v * 0.3, decay: 0.35 * k.decay }),
-	(c, d, t, k, v) => tone(c, d, t, { from: 140 * k.tune, to: 80 * k.tune, sweep: 0.2, peak: v * 0.8, decay: 0.4 * k.decay }),
-	(c, d, t, k, v) => tone(c, d, t, { from: 260 * k.tune, to: 160 * k.tune, sweep: 0.2, peak: v * 0.8, decay: 0.3 * k.decay }),
+	(c, d, t, k, v) =>
+		tone(c, d, t, { from: 140 * k.tune, to: 80 * k.tune, sweep: 0.2, peak: v * 0.8, decay: 0.4 * k.decay }),
+	(c, d, t, k, v) =>
+		tone(c, d, t, { from: 260 * k.tune, to: 160 * k.tune, sweep: 0.2, peak: v * 0.8, decay: 0.3 * k.decay }),
 	(c, d, t, k, v) => {
 		for (const pitch of [540, 800]) {
-			tone(c, d, t, { type: 'square', from: pitch * k.tune, to: pitch * k.tune, peak: v * 0.15, decay: 0.25 * k.decay });
+			tone(c, d, t, {
+				type: 'square',
+				from: pitch * k.tune,
+				to: pitch * k.tune,
+				peak: v * 0.15,
+				decay: 0.25 * k.decay,
+			});
 		}
 	},
 ];
@@ -165,7 +250,8 @@ const starts = new WeakMap();
 
 /** Where a recording's sound actually begins, past the quiet before it, so a pad hits on the beat */
 export const soundStart = (data, sampleRate, threshold = 0.04) => {
-	for (let index = 0; index < data.length; index++) if (Math.abs(data[index]) > threshold) return Math.max(0, index / sampleRate - 0.005);
+	for (let index = 0; index < data.length; index++)
+		if (Math.abs(data[index]) > threshold) return Math.max(0, index / sampleRate - 0.005);
 	return 0;
 };
 
@@ -212,4 +298,10 @@ export const playNote = (context, destination, track, pitch, time, velocity = 0.
 };
 
 export const click = (context, destination, time, accent) =>
-	tone(context, destination, time, { type: 'square', from: accent ? 1600 : 1000, to: accent ? 1600 : 1000, peak: 0.2, decay: 0.04 });
+	tone(context, destination, time, {
+		type: 'square',
+		from: accent ? 1600 : 1000,
+		to: accent ? 1600 : 1000,
+		peak: 0.2,
+		decay: 0.04,
+	});

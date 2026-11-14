@@ -52,8 +52,13 @@ export const kidModeButton = ({ beforeReload } = {}) => {
 		timer = null;
 	};
 	button.elem.addEventListener('pointerdown', hold);
-	button.elem.addEventListener('keydown', event => (event.key === ' ' || event.key === 'Enter') && (event.preventDefault(), hold()));
-	['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(type => button.elem.addEventListener(type, release));
+	button.elem.addEventListener(
+		'keydown',
+		event => (event.key === ' ' || event.key === 'Enter') && (event.preventDefault(), hold()),
+	);
+	['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(type =>
+		button.elem.addEventListener(type, release),
+	);
 	button.addCleanup('hold', release);
 	return button;
 };

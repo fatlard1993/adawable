@@ -98,7 +98,11 @@ const Page = styled(
 );
 
 const register = entry =>
-	fetch('/api/sounds', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(entry) });
+	fetch('/api/sounds', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(entry),
+	});
 
 /**
  * A phone as a field recorder: sounds from anywhere in the yard, kept on the phone and sent to the studio's sound
@@ -114,13 +118,32 @@ export default class FieldRecorder extends View {
 			variant: 'bar',
 			heading: 'Field recorder',
 			appendTo: this,
-			append: [new Link({ icon: 'arrow-left', addClass: 'start', variant: 'flat', href: `#${paths.songs}`, 'aria-label': 'All songs', tooltip: false })],
+			append: [
+				new Link({
+					icon: 'arrow-left',
+					addClass: 'start',
+					variant: 'flat',
+					href: `#${paths.songs}`,
+					'aria-label': 'All songs',
+					tooltip: false,
+				}),
+			],
 		});
 
 		this.status = new Component({ addClass: 'status' });
-		this.who = new Input({ value: readStorage('adawable.singer', ''), placeholder: 'Emma', onChange: ({ value }) => writeStorage('adawable.singer', value.trim()) });
+		this.who = new Input({
+			value: readStorage('adawable.singer', ''),
+			placeholder: 'Emma',
+			onChange: ({ value }) => writeStorage('adawable.singer', value.trim()),
+		});
 		this.what = new Input({ value: '', placeholder: 'Dog bark, goat, bucket drum...' });
-		this.record = new Button({ addClass: 'big', icon: 'microphone', textContent: 'Record', pressed: false, onPointerPress: () => this.toggle() });
+		this.record = new Button({
+			addClass: 'big',
+			icon: 'microphone',
+			textContent: 'Record',
+			pressed: false,
+			onPointerPress: () => this.toggle(),
+		});
 		this.fill = new Component();
 		this.list = new Component({ style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
 
@@ -232,15 +255,23 @@ export default class FieldRecorder extends View {
 		this.waiting = takes.filter(({ status }) => status !== 'sent').length;
 		const online = navigator.onLine !== false;
 		this.status.elem.classList.toggle('offline', !online || this.waiting > 0);
-		let status = online ? 'Everything is in the studio. Record away!' : 'No Wi-Fi right now: recordings stay on this phone until it comes back.';
-		if (this.waiting) status = `${this.waiting} saved on this phone, waiting for Wi-Fi. Keep this page open and they'll send themselves.`;
+		let status = online
+			? 'Everything is in the studio. Record away!'
+			: 'No Wi-Fi right now: recordings stay on this phone until it comes back.';
+		if (this.waiting)
+			status = `${this.waiting} saved on this phone, waiting for Wi-Fi. Keep this page open and they'll send themselves.`;
 		this.status.options.textContent = status;
 
 		this.list.options.content = takes.map(take => {
 			if (!this.urls.has(take.id)) this.urls.set(take.id, URL.createObjectURL(take.blob));
 			return new Card(
 				{ addClass: 'take' },
-				new Button({ icon: 'play', variant: 'flat', tooltip: `Play ${take.name}`, onPointerPress: () => new Audio(this.urls.get(take.id)).play() }),
+				new Button({
+					icon: 'play',
+					variant: 'flat',
+					tooltip: `Play ${take.name}`,
+					onPointerPress: () => new Audio(this.urls.get(take.id)).play(),
+				}),
 				new Component({
 					addClass: 'about',
 					append: [
@@ -251,7 +282,12 @@ export default class FieldRecorder extends View {
 						}),
 					],
 				}),
-				new Button({ icon: 'trash', variant: 'flat', tooltip: 'Delete from this phone', onPointerPress: () => this.remove(take) }),
+				new Button({
+					icon: 'trash',
+					variant: 'flat',
+					tooltip: 'Delete from this phone',
+					onPointerPress: () => this.remove(take),
+				}),
 			);
 		});
 	}

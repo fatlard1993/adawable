@@ -121,7 +121,10 @@ const shiftAudio = (clip, seconds) => {
 
 /** The earliest bar a recording clip can start at: its recording has no sound before that */
 export const earliestStart = (clip, barSeconds) =>
-	clip.audio ? clip.start - Math.floor(Math.min(clip.audio.trim, ...(clip.takes || []).map(({ trim }) => trim)) / barSeconds + 1e-6) : 0;
+	clip.audio
+		? clip.start -
+			Math.floor(Math.min(clip.audio.trim, ...(clip.takes || []).map(({ trim }) => trim)) / barSeconds + 1e-6)
+		: 0;
 
 /** Moves a clip's start, keeping what it holds where it was in the song: its end stays put */
 export const trimStart = (clip, start, barSeconds) => {
@@ -169,19 +172,31 @@ export const applyRolledSong = (song, random = Math.random) => {
 	return song;
 };
 
-const SECTION_COLORS = { intro: '#4fc7c9', verse: '#5b8def', chorus: '#ec6fc0', bridge: '#f2a03d', outro: '#7bd96a', solo: '#f5d547' };
+const SECTION_COLORS = {
+	intro: '#4fc7c9',
+	verse: '#5b8def',
+	chorus: '#ec6fc0',
+	bridge: '#f2a03d',
+	outro: '#7bd96a',
+	solo: '#f5d547',
+};
 
 export const sectionColor = name =>
-	SECTION_COLORS[name.trim().toLowerCase()] || TRACK_COLORS[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % TRACK_COLORS.length];
+	SECTION_COLORS[name.trim().toLowerCase()] ||
+	TRACK_COLORS[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % TRACK_COLORS.length];
 
 /** The song's sections in order, each running to the next one, the last to the end of the song */
 export const sectionSpans = song => {
 	const sorted = [...(song.sections || [])].sort((a, b) => a.start - b.start);
 	const end = Math.max(songEnd(song), song.bars || 0);
-	return sorted.map((section, index) => ({ ...section, end: sorted[index + 1]?.start ?? Math.max(end, section.start + 1) }));
+	return sorted.map((section, index) => ({
+		...section,
+		end: sorted[index + 1]?.start ?? Math.max(end, section.start + 1),
+	}));
 };
 
-export const sectionAt = (song, bar) => sectionSpans(song).findLast(section => section.start <= bar && bar < section.end);
+export const sectionAt = (song, bar) =>
+	sectionSpans(song).findLast(section => section.start <= bar && bar < section.end);
 
 /** Starts a section at a bar, taking over one that already starts there */
 export const addSection = (song, start, name) => {

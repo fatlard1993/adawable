@@ -1,10 +1,24 @@
 import { describe, expect, test } from 'bun:test';
 
-import { addSection, applyRolledSong, createClip, createSong, createTrack, sectionAt, sectionColor, sectionSpans } from './song';
+import {
+	addSection,
+	applyRolledSong,
+	createClip,
+	createSong,
+	createTrack,
+	sectionAt,
+	sectionColor,
+	sectionSpans,
+} from './song';
 import { seeded } from './dice';
 
 describe('sections', () => {
-	const songWith = sections => ({ ...createSong(), bars: 16, tracks: [createTrack({ clips: [createClip({ start: 0, length: 12 })] })], sections });
+	const songWith = sections => ({
+		...createSong(),
+		bars: 16,
+		tracks: [createTrack({ clips: [createClip({ start: 0, length: 12 })] })],
+		sections,
+	});
 
 	test('each runs to the next, the last to the end of the song', () => {
 		const song = songWith([

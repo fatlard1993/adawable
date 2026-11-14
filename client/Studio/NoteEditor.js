@@ -182,7 +182,10 @@ export default class NoteEditor extends Component {
 		this.laneLabel = new Elem({ tag: 'canvas', appendTo: this.loudness });
 		const lane = new Component({ addClass: 'lane', appendTo: this.loudness });
 		this.lane = new Elem({ tag: 'canvas', appendTo: lane });
-		this.scroll.elem.addEventListener('scroll', () => (this.lane.elem.style.transform = `translateX(${-this.scroll.elem.scrollLeft}px)`));
+		this.scroll.elem.addEventListener(
+			'scroll',
+			() => (this.lane.elem.style.transform = `translateX(${-this.scroll.elem.scrollLeft}px)`),
+		);
 
 		this.wire();
 		this.wireLoudness();
@@ -250,7 +253,11 @@ export default class NoteEditor extends Component {
 			labels.fillStyle = css(black ? colors.black : colors.white, black ? 0.5 : 0.08);
 			labels.fillRect(0, y + 1, LABEL_WIDTH - 1, rowHeight - 1);
 			labels.fillStyle = css(colors.white, !this.drums && pitch % 12 === key ? 1 : 0.7);
-			labels.fillText(this.drums ? track.pads?.[pitch]?.name || DRUM_VOICES[pitch] : noteName(pitch), 8, y + rowHeight / 2);
+			labels.fillText(
+				this.drums ? track.pads?.[pitch]?.name || DRUM_VOICES[pitch] : noteName(pitch),
+				8,
+				y + rowHeight / 2,
+			);
 		});
 
 		const context = fit(this.canvas.elem, width, height);
@@ -289,7 +296,14 @@ export default class NoteEditor extends Component {
 			const x = note.step * stepWidth;
 			const y = row * rowHeight;
 			const inset = this.drums ? 3 : 1;
-			roundRect(context, x + inset, y + inset, note.length * stepWidth - inset * 2, rowHeight - inset * 2, this.drums ? 6 : 4);
+			roundRect(
+				context,
+				x + inset,
+				y + inset,
+				note.length * stepWidth - inset * 2,
+				rowHeight - inset * 2,
+				this.drums ? 6 : 4,
+			);
 			context.fillStyle = css(track.color, 0.3 + 0.7 * (note.velocity ?? 0.85));
 			context.fill();
 			context.strokeStyle = css(colors.white, 0.5);
@@ -418,15 +432,28 @@ export default class NoteEditor extends Component {
 
 			if (existing) {
 				const edge = !this.drums && x > (existing.step + existing.length) * this.stepWidth - 8;
-				this.drag = { note: existing, mode: edge ? 'resize' : 'move', grabStep: step - existing.step, moved: false, pitch };
+				this.drag = {
+					note: existing,
+					mode: edge ? 'resize' : 'move',
+					grabStep: step - existing.step,
+					moved: false,
+					pitch,
+				};
 				return;
 			}
 
-			const note = { step, pitch, length: this.drums ? 1 : Math.min(this.noteLength, this.clip.length * STEPS_PER_BAR - step), velocity: 0.85 };
+			const note = {
+				step,
+				pitch,
+				length: this.drums ? 1 : Math.min(this.noteLength, this.clip.length * STEPS_PER_BAR - step),
+				velocity: 0.85,
+			};
 			this.clip.notes.push(note);
 			studio.engine.preview(this.track.id, pitch);
 			studio.changed();
-			this.drag = this.drums ? { paint: true, seen: new Set([`${step}:${pitch}`]) } : { note, mode: 'resize', fresh: true, moved: true };
+			this.drag = this.drums
+				? { paint: true, seen: new Set([`${step}:${pitch}`]) }
+				: { note, mode: 'resize', fresh: true, moved: true };
 		});
 
 		canvas.addEventListener('pointermove', event => {
@@ -444,7 +471,8 @@ export default class NoteEditor extends Component {
 
 			if (drag.paint) {
 				const id = `${step}:${pitch}`;
-				if (pitch === undefined || step < 0 || step >= steps || drag.seen.has(id) || noteAt(this.clip, step, pitch)) return;
+				if (pitch === undefined || step < 0 || step >= steps || drag.seen.has(id) || noteAt(this.clip, step, pitch))
+					return;
 				drag.seen.add(id);
 				this.clip.notes.push({ step, pitch, length: 1, velocity: 0.85 });
 				studio.engine.preview(this.track.id, pitch);

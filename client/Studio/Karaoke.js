@@ -38,20 +38,51 @@ export default class Karaoke extends Component {
 		this.stage = new Overlay({ appendTo: this, role: 'dialog', 'aria-label': 'Karaoke' });
 
 		this.play = new Button({ icon: 'play', textContent: 'Sing', onPointerPress: () => this.togglePlay() });
-		this.record = new Button({ icon: 'circle', variant: 'flat', textContent: 'Record', onPointerPress: () => this.toggleRecord() });
-		this.tapButton = new Button({ icon: 'hand-point-up', textContent: 'Tap: this line starts now', style: { display: 'none' }, onPointerPress: () => this.tap() });
-		this.timingButton = new Button({ icon: 'hand-pointer', variant: 'flat', textContent: 'Tap timing', pressed: false, onPointerPress: () => this.toggleTiming() });
+		this.record = new Button({
+			icon: 'circle',
+			variant: 'flat',
+			textContent: 'Record',
+			onPointerPress: () => this.toggleRecord(),
+		});
+		this.tapButton = new Button({
+			icon: 'hand-point-up',
+			textContent: 'Tap: this line starts now',
+			style: { display: 'none' },
+			onPointerPress: () => this.tap(),
+		});
+		this.timingButton = new Button({
+			icon: 'hand-pointer',
+			variant: 'flat',
+			textContent: 'Tap timing',
+			pressed: false,
+			onPointerPress: () => this.toggleTiming(),
+		});
 		new Component({
 			addClass: 'controls',
 			appendTo: this.stage,
 			append: [
 				this.play,
 				this.record,
-				new Button({ icon: 'pen', variant: 'flat', textContent: 'Edit lyrics', onPointerPress: () => this.editLyrics() }),
+				new Button({
+					icon: 'pen',
+					variant: 'flat',
+					textContent: 'Edit lyrics',
+					onPointerPress: () => this.editLyrics(),
+				}),
 				this.timingButton,
 				this.tapButton,
-				new Button({ icon: 'mobile-screen', variant: 'flat', textContent: 'Phone or tablet', onPointerPress: () => showOnScreen(paths.karaoke(studio.record.id)) }),
-				new Button({ icon: 'xmark', variant: 'flat', textContent: 'Close', onPointerPress: () => studio.closeKaraoke() }),
+				new Button({
+					icon: 'mobile-screen',
+					variant: 'flat',
+					textContent: 'Phone or tablet',
+					onPointerPress: () => showOnScreen(paths.karaoke(studio.record.id)),
+				}),
+				new Button({
+					icon: 'xmark',
+					variant: 'flat',
+					textContent: 'Close',
+					onPointerPress: () => studio.closeKaraoke(),
+				}),
 			],
 		});
 
@@ -145,7 +176,9 @@ export default class Karaoke extends Component {
 		new FormDialog({
 			header: 'Lyrics',
 			saveLabel: 'Save lyrics',
-			inputs: [{ key: 'text', label: 'One line of the song on each line', InputComponent: Input, tag: 'textarea', height: 10 }],
+			inputs: [
+				{ key: 'text', label: 'One line of the song on each line', InputComponent: Input, tag: 'textarea', height: 10 },
+			],
 			data: { text: lyricsText(this.song.lyrics) },
 			onSave: ({ text }) => {
 				studio.change(song => (song.lyrics = parseLyrics(text, song.lyrics)));

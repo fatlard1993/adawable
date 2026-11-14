@@ -24,7 +24,11 @@ describe('automation', () => {
 	test('playback moves the track volume along the line', async () => {
 		global.AudioContext = FakeAudioContext;
 		const engine = new Engine();
-		const track = createTrack({ volume: 1, automation: { volume: points }, clips: [createClip({ start: 0, length: 4 })] });
+		const track = createTrack({
+			volume: 1,
+			automation: { volume: points },
+			clips: [createClip({ start: 0, length: 4 })],
+		});
 		engine.setSong({ ...createSong(), loop: { on: false }, tracks: [track] });
 		engine.context;
 		const ramps = [];
@@ -52,7 +56,16 @@ describe('more lines', () => {
 	test('the mixer rests each control on its line where playback stopped', () => {
 		const graph = new Graph(new FakeAudioContext());
 		const values = {};
-		const track = createTrack({ pan: 0, automation: { pan: [{ step: 0, value: 0 }, { step: 32, value: 1 }], volume: [] } });
+		const track = createTrack({
+			pan: 0,
+			automation: {
+				pan: [
+					{ step: 0, value: 0 },
+					{ step: 32, value: 1 },
+				],
+				volume: [],
+			},
+		});
 		graph.sync({ ...createSong(), tracks: [track] });
 		graph.strip(track.id).pan.pan.setTargetAtTime = value => (values.pan = value);
 		graph.positionStep = 16;
@@ -90,7 +103,16 @@ describe('after playback', () => {
 	test('stopping puts each control back on its line where playback stopped', async () => {
 		global.AudioContext = FakeAudioContext;
 		const engine = new Engine();
-		const track = createTrack({ volume: 0.5, automation: { volume: [{ step: 0, value: 0.5 }, { step: 64, value: 1 }] }, clips: [createClip({ start: 0, length: 4 })] });
+		const track = createTrack({
+			volume: 0.5,
+			automation: {
+				volume: [
+					{ step: 0, value: 0.5 },
+					{ step: 64, value: 1 },
+				],
+			},
+			clips: [createClip({ start: 0, length: 4 })],
+		});
 		engine.setSong({ ...createSong(), loop: { on: false }, tracks: [track] });
 		engine.context;
 		const eased = [];

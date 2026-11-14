@@ -4,7 +4,15 @@ import { mkdir } from 'fs/promises';
 import os from 'os';
 import path from 'path';
 
-import { createStore, crudRoutes, devConsole, handleExit, openDatabase, serve, serveApp } from '@vanilla-bean/components/app';
+import {
+	createStore,
+	crudRoutes,
+	devConsole,
+	handleExit,
+	openDatabase,
+	serve,
+	serveApp,
+} from '@vanilla-bean/components/app';
 import Argi from 'argi-cli';
 
 import audioRoutes from './audio';
@@ -24,13 +32,20 @@ const { options } = new Argi({
 		},
 		port: { type: 'number', alias: 'p', defaultValue: 8036 },
 		allowHost: { type: 'string', description: 'More names this machine answers to, comma separated (say studio.home)' },
-		securePort: { type: 'number', defaultValue: 8037, description: 'The secure port phones open, so they can use their microphones; 0 turns it off' },
+		securePort: {
+			type: 'number',
+			defaultValue: 8037,
+			description: 'The secure port phones open, so they can use their microphones; 0 turns it off',
+		},
 	},
 });
 
 await mkdir(options.data, { recursive: true });
 
-const db = await openDatabase({ path: path.join(options.data, 'songs.json'), defaults: { songs: {}, albums: {}, sounds: {} } });
+const db = await openDatabase({
+	path: path.join(options.data, 'songs.json'),
+	defaults: { songs: {}, albums: {}, sounds: {} },
+});
 
 const albums = createStore({
 	db,
@@ -55,7 +70,8 @@ const songs = createStore({
 	hooks: {
 		afterDelete: async id => {
 			for (const album of albums.list()) {
-				if (album.songIds.includes(id)) await albums.update({ id: album.id, update: { songIds: album.songIds.filter(songId => songId !== id) } });
+				if (album.songIds.includes(id))
+					await albums.update({ id: album.id, update: { songIds: album.songIds.filter(songId => songId !== id) } });
 			}
 		},
 	},
@@ -89,7 +105,12 @@ const recordings = audioRoutes(path.join(options.data, 'audio'));
 
 const screens = live({ port: options.port, securePort: options.securePort || null });
 
-const knownHost = hostGuard({ extra: (options.allowHost || '').split(',').map(name => name.trim()).filter(Boolean) });
+const knownHost = hostGuard({
+	extra: (options.allowHost || '')
+		.split(',')
+		.map(name => name.trim())
+		.filter(Boolean),
+});
 
 const app = {
 	maxRequestBodySize: 200 * 1024 * 1024,
@@ -111,7 +132,11 @@ await serve({ port: options.port, ...app });
 
 if (options.securePort) {
 	try {
-		await serve({ port: options.securePort, tls: ensureCertificate(path.join(options.data, 'certificate'), lanAddresses()), ...app });
+		await serve({
+			port: options.securePort,
+			tls: ensureCertificate(path.join(options.data, 'certificate'), lanAddresses()),
+			...app,
+		});
 	} catch (error) {
 		console.error(`Phones can't use their microphones here: ${error.message}`);
 	}

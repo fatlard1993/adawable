@@ -3,7 +3,19 @@ import { audioWindow, fadeAt } from './fades';
 import Graph, { MASTER_LEVEL } from './Graph';
 import { songGain } from './songFade';
 import { click, playNote } from './instruments';
-import { CLOCK, CLOCKS_PER_STEP, CONTINUE, DRUM_CHANNEL, DRUM_NOTES, START, STOP, allNotesOff, noteOff, noteOn, songPosition } from './midi';
+import {
+	CLOCK,
+	CLOCKS_PER_STEP,
+	CONTINUE,
+	DRUM_CHANNEL,
+	DRUM_NOTES,
+	START,
+	STOP,
+	allNotesOff,
+	noteOff,
+	noteOn,
+	songPosition,
+} from './midi';
 import { STEPS_PER_BAR, stepSeconds } from './music';
 import { audioAt, looping, nextStep, notesAt } from './schedule';
 import { audible, findTrack, songEnd } from './song';
@@ -23,7 +35,9 @@ const ticker = callback => {
 		const timer = setInterval(callback, TICK_MS);
 		return () => clearInterval(timer);
 	}
-	tickerSource ??= URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${TICK_MS});`], { type: 'application/javascript' }));
+	tickerSource ??= URL.createObjectURL(
+		new Blob([`setInterval(() => postMessage(0), ${TICK_MS});`], { type: 'application/javascript' }),
+	);
 	const worker = new Worker(tickerSource);
 	worker.onmessage = callback;
 	return () => worker.terminate();
@@ -135,7 +149,11 @@ export default class Engine extends EventTarget {
 			this.nextTime += beat * 4;
 		}
 		this.startTime = this.nextTime;
-		const fade = songGain(this.nextStep, { fadeIn: this.song.fadeIn, fadeOut: this.song.fadeOut, endStep: songEnd(this.song) * STEPS_PER_BAR });
+		const fade = songGain(this.nextStep, {
+			fadeIn: this.song.fadeIn,
+			fadeOut: this.song.fadeOut,
+			endStep: songEnd(this.song) * STEPS_PER_BAR,
+		});
 		this.graph.master.gain.cancelScheduledValues(this.context.currentTime);
 		this.graph.master.gain.setValueAtTime(MASTER_LEVEL * fade, this.startTime);
 		this.jumped = true;
@@ -208,17 +226,23 @@ export default class Engine extends EventTarget {
 			} catch (error) {
 				this.dispatchEvent(new CustomEvent('trouble', { detail: error }));
 			}
-			if (song.metronome && step % 4 === 0) click(context, this.busFor('clicks', this.graph.metronome), time, step % STEPS_PER_BAR === 0);
-			if (this.clock) for (let pulse = 0; pulse < CLOCKS_PER_STEP; pulse++) this.send(CLOCK, time + (pulse * duration) / CLOCKS_PER_STEP);
+			if (song.metronome && step % 4 === 0)
+				click(context, this.busFor('clicks', this.graph.metronome), time, step % STEPS_PER_BAR === 0);
+			if (this.clock)
+				for (let pulse = 0; pulse < CLOCKS_PER_STEP; pulse++)
+					this.send(CLOCK, time + (pulse * duration) / CLOCKS_PER_STEP);
 
 			const next = nextStep(this.ignoreLoop ? { ...song, loop: { ...song.loop, on: false } } : song, step, end);
 			if (!next) {
 				this.stopTicking?.();
-				this.ending = setTimeout(() => {
-					this.stop();
-					this.seek(0);
-					this.dispatchEvent(new Event('ended'));
-				}, (time + duration - context.currentTime) * 1000);
+				this.ending = setTimeout(
+					() => {
+						this.stop();
+						this.seek(0);
+						this.dispatchEvent(new Event('ended'));
+					},
+					(time + duration - context.currentTime) * 1000,
+				);
 				break;
 			}
 			this.nextStep = next.step;
@@ -261,7 +285,9 @@ export default class Engine extends EventTarget {
 			const strip = graph.strip(track.id);
 			if (!strip) continue;
 			const destination = live ? this.busFor(track.id, strip.input) : strip.input;
-			playNote(context, destination, track, note.pitch, time, velocity, this.buffers).stop(time + note.length * duration);
+			playNote(context, destination, track, note.pitch, time, velocity, this.buffers).stop(
+				time + note.length * duration,
+			);
 		}
 
 		for (const { track, clip, offsetSteps } of audioAt(song, step, jumpedIn)) {
@@ -343,7 +369,10 @@ export default class Engine extends EventTarget {
 
 		const strip = this.graph?.strip(trackId);
 		if (!strip) return;
-		this.held.set(key, playNote(this.context, strip.input, track, pitch, this.context.currentTime + 0.005, velocity, this.buffers));
+		this.held.set(
+			key,
+			playNote(this.context, strip.input, track, pitch, this.context.currentTime + 0.005, velocity, this.buffers),
+		);
 	}
 
 	release(key) {

@@ -5,7 +5,15 @@ import { createClip, createTrack, earliestStart, splitClip, trimStart } from './
 
 describe('trimming', () => {
 	test('trimming the start keeps notes where they were in the song', () => {
-		const clip = createClip({ start: 0, length: 2, notes: [{ step: 4, pitch: 60, length: 2 }, { step: 20, pitch: 62, length: 1 }, { step: 14, pitch: 64, length: 4 }] });
+		const clip = createClip({
+			start: 0,
+			length: 2,
+			notes: [
+				{ step: 4, pitch: 60, length: 2 },
+				{ step: 20, pitch: 62, length: 1 },
+				{ step: 14, pitch: 64, length: 4 },
+			],
+		});
 		expect(trimStart(clip, 1, 2)).toBe(true);
 		expect(clip).toMatchObject({ start: 1, length: 1 });
 		expect(clip.notes).toEqual([
@@ -15,7 +23,15 @@ describe('trimming', () => {
 	});
 
 	test('a recording moves further in when trimmed, and can be pulled back only as far as it has sound', () => {
-		const clip = createClip({ start: 2, length: 2, audio: { id: 'a', trim: 2.5 }, takes: [{ id: 'a', trim: 2.5 }, { id: 'a', trim: 10.5 }] });
+		const clip = createClip({
+			start: 2,
+			length: 2,
+			audio: { id: 'a', trim: 2.5 },
+			takes: [
+				{ id: 'a', trim: 2.5 },
+				{ id: 'a', trim: 10.5 },
+			],
+		});
 		expect(earliestStart(clip, 2)).toBe(1);
 		expect(trimStart(clip, 0, 2)).toBe(false);
 		expect(trimStart(clip, 3, 2)).toBe(true);
@@ -30,7 +46,16 @@ describe('trimming', () => {
 	});
 
 	test('splitting makes two clips that play the same as one', () => {
-		const clip = createClip({ start: 1, length: 3, notes: [{ step: 2, pitch: 60, length: 1 }, { step: 30, pitch: 62, length: 4 }], fadeIn: 0.5, fadeOut: 1 });
+		const clip = createClip({
+			start: 1,
+			length: 3,
+			notes: [
+				{ step: 2, pitch: 60, length: 1 },
+				{ step: 30, pitch: 62, length: 4 },
+			],
+			fadeIn: 0.5,
+			fadeOut: 1,
+		});
 		const track = createTrack({ clips: [clip] });
 		const second = splitClip(track, clip, 2, 2);
 		expect(track.clips).toHaveLength(2);
@@ -70,8 +95,16 @@ describe('fades', () => {
 
 describe('audio window', () => {
 	test('plays only the cut, from where playback joins it', () => {
-		expect(audioWindow({ offset: 0, clipSeconds: 8, cutIn: 1.25, cutOut: 6 })).toMatchObject({ delay: 1.25, into: 1.25, duration: 4.75 });
-		expect(audioWindow({ offset: 3, clipSeconds: 8, cutIn: 1.25, cutOut: 6 })).toMatchObject({ delay: 0, into: 3, duration: 3 });
+		expect(audioWindow({ offset: 0, clipSeconds: 8, cutIn: 1.25, cutOut: 6 })).toMatchObject({
+			delay: 1.25,
+			into: 1.25,
+			duration: 4.75,
+		});
+		expect(audioWindow({ offset: 3, clipSeconds: 8, cutIn: 1.25, cutOut: 6 })).toMatchObject({
+			delay: 0,
+			into: 3,
+			duration: 3,
+		});
 		expect(audioWindow({ offset: 7, clipSeconds: 8, cutOut: 6 })).toBeNull();
 		expect(audioWindow({ offset: 0, clipSeconds: 8 })).toMatchObject({ delay: 0, into: 0, duration: 8 });
 	});

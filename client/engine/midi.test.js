@@ -53,7 +53,12 @@ describe('midi out', () => {
 	});
 
 	test('a MIDI track sends its notes instead of playing them', async () => {
-		const track = createTrack({ kind: 'synth', instrument: 'midi', midiChannel: 2, clips: [createClip({ notes: [{ step: 0, pitch: 64, length: 2 }] })] });
+		const track = createTrack({
+			kind: 'synth',
+			instrument: 'midi',
+			midiChannel: 2,
+			clips: [createClip({ notes: [{ step: 0, pitch: 64, length: 2 }] })],
+		});
 		const sent = await run({ ...createSong(), tracks: [track] });
 		expect(sent).toContainEqual([0x91, 64, 108]);
 		expect(sent).toContainEqual([0x81, 64, 0]);

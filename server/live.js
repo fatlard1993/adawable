@@ -15,7 +15,8 @@ export default function live({ port, securePort = null }) {
 
 	return {
 		route(request, server) {
-			if (requestMatch('GET', '/api/address', request)) return Response.json({ addresses: lanAddresses(), port, securePort });
+			if (requestMatch('GET', '/api/address', request))
+				return Response.json({ addresses: lanAddresses(), port, securePort });
 			const match = requestMatch('GET', '/api/live/:id', request);
 			if (!match) return undefined;
 			const upgraded = server.upgrade(request, { data: { live: match.id } });

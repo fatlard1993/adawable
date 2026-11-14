@@ -36,7 +36,8 @@ export default class Graph {
 
 	/** Drops every line's scheduled moves from now on, so a stopped song's controls don't keep travelling */
 	cancelLines(time) {
-		for (const strip of this.strips.values()) for (const line of Object.values(LINES)) line.control(strip).cancelScheduledValues(time);
+		for (const strip of this.strips.values())
+			for (const line of Object.values(LINES)) line.control(strip).cancelScheduledValues(time);
 	}
 
 	constructor(context) {
@@ -258,7 +259,8 @@ const meterBuffers = new WeakMap();
 
 export const level = analyser => {
 	let data = meterBuffers.get(analyser);
-	if (!data || data.length !== analyser.fftSize) meterBuffers.set(analyser, (data = new Float32Array(analyser.fftSize)));
+	if (!data || data.length !== analyser.fftSize)
+		meterBuffers.set(analyser, (data = new Float32Array(analyser.fftSize)));
 	analyser.getFloatTimeDomainData(data);
 	let peak = 0;
 	for (const sample of data) peak = Math.max(peak, Math.abs(sample));

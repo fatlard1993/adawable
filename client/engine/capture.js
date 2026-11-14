@@ -89,8 +89,11 @@ export default class Capture {
 
 /** This device's own microphone, raw, in a context of its own; phones only lend it to a secure page */
 export const openMicrophone = async ({ echoCancellation = false } = {}) => {
-	if (!navigator.mediaDevices?.getUserMedia) throw new Error('Open this page from the QR code: phones only lend their microphone to a secure page');
-	const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation, noiseSuppression: false, autoGainControl: true } });
+	if (!navigator.mediaDevices?.getUserMedia)
+		throw new Error('Open this page from the QR code: phones only lend their microphone to a secure page');
+	const stream = await navigator.mediaDevices.getUserMedia({
+		audio: { echoCancellation, noiseSuppression: false, autoGainControl: true },
+	});
 	const context = new AudioContext();
 	return { stream, context, source: context.createMediaStreamSource(stream) };
 };

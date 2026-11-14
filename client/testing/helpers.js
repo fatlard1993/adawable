@@ -10,4 +10,5 @@ export const waitFor = async (ready, tries = 50) => {
 	for (let attempt = 0; attempt < tries && !ready(); attempt++) await new Promise(resolve => setTimeout(resolve, 10));
 };
 
-export const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+export const json = (body, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

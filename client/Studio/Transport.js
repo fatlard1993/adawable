@@ -140,8 +140,18 @@ export default class Transport extends Component {
 			value: song.scale,
 			onChange: ({ value }) => studio.change(() => (studio.song.scale = value)),
 		});
-		this.undo = new Button({ icon: 'rotate-left', variant: 'flat', tooltip: below('Undo (Ctrl+Z)'), onPointerPress: () => studio.undo() });
-		this.redo = new Button({ icon: 'rotate-right', variant: 'flat', tooltip: below('Redo (Ctrl+Shift+Z)'), onPointerPress: () => studio.redo() });
+		this.undo = new Button({
+			icon: 'rotate-left',
+			variant: 'flat',
+			tooltip: below('Undo (Ctrl+Z)'),
+			onPointerPress: () => studio.undo(),
+		});
+		this.redo = new Button({
+			icon: 'rotate-right',
+			variant: 'flat',
+			tooltip: below('Redo (Ctrl+Shift+Z)'),
+			onPointerPress: () => studio.redo(),
+		});
 		this.midiLight = new Component({ addClass: 'midi-light', title: 'Lights up when MIDI comes in' });
 		const fadeMenu = new ContextMenu({ sticky: true, items: [] });
 		const fadeItems = () => {
@@ -153,7 +163,12 @@ export default class Transport extends Component {
 					fadeMenu.options.items = fadeItems();
 				},
 			});
-			return [{ heading: 'Fade the song in' }, ...[0, 1, 2, 4].map(bars => choice('fadeIn', bars)), { heading: 'Fade the song out' }, ...[0, 2, 4, 8].map(bars => choice('fadeOut', bars))];
+			return [
+				{ heading: 'Fade the song in' },
+				...[0, 1, 2, 4].map(bars => choice('fadeIn', bars)),
+				{ heading: 'Fade the song out' },
+				...[0, 2, 4, 8].map(bars => choice('fadeOut', bars)),
+			];
 		};
 		this.addCleanup('fadeMenu', () => fadeMenu.destroy());
 		this.fades = new Button({
@@ -165,25 +180,63 @@ export default class Transport extends Component {
 				fadeMenu.open({ anchor: this.fades });
 			},
 		});
-		this.tuner = new Button({ icon: 'guitar', variant: 'flat', tooltip: below('Tuner'), onPointerPress: () => tunerDialog(studio) });
-		this.sounds = new Button({ icon: 'paw', variant: 'flat', tooltip: below('Sounds from the field recorder'), onPointerPress: () => soundLibrary(studio) });
+		this.tuner = new Button({
+			icon: 'guitar',
+			variant: 'flat',
+			tooltip: below('Tuner'),
+			onPointerPress: () => tunerDialog(studio),
+		});
+		this.sounds = new Button({
+			icon: 'paw',
+			variant: 'flat',
+			tooltip: below('Sounds from the field recorder'),
+			onPointerPress: () => soundLibrary(studio),
+		});
 		this.cover = new Button({
 			icon: 'palette',
 			variant: 'flat',
 			tooltip: below('Draw a cover for the song'),
 			onPointerPress: () =>
-				coverEditor({ cover: studio.song.cover, title: `A cover for ${studio.record.name}`, onSave: cover => studio.change(song => (song.cover = cover)) }),
+				coverEditor({
+					cover: studio.song.cover,
+					title: `A cover for ${studio.record.name}`,
+					onSave: cover => studio.change(song => (song.cover = cover)),
+				}),
 		});
-		this.karaoke = new Button({ icon: 'microphone-lines', variant: 'flat', tooltip: below('Karaoke: sing along with the lyrics'), onPointerPress: () => studio.openKaraoke() });
-		this.gear = new Button({ addClass: 'grown-up', icon: 'plug', variant: 'flat', tooltip: below('Your gear: audio interface and MIDI'), onPointerPress: () => gearDialog(studio) });
+		this.karaoke = new Button({
+			icon: 'microphone-lines',
+			variant: 'flat',
+			tooltip: below('Karaoke: sing along with the lyrics'),
+			onPointerPress: () => studio.openKaraoke(),
+		});
+		this.gear = new Button({
+			addClass: 'grown-up',
+			icon: 'plug',
+			variant: 'flat',
+			tooltip: below('Your gear: audio interface and MIDI'),
+			onPointerPress: () => gearDialog(studio),
+		});
 		const saveMenu = new ContextMenu({
 			items: [
 				{ textContent: 'Save as a WAV', detail: 'To listen to anywhere', onPointerPress: () => studio.exportWav() },
-				...(isKidMode() ? [] : [{ textContent: 'Save as a song file', detail: 'To open in adawable on another computer', onPointerPress: () => studio.exportSongFile() }]),
+				...(isKidMode()
+					? []
+					: [
+							{
+								textContent: 'Save as a song file',
+								detail: 'To open in adawable on another computer',
+								onPointerPress: () => studio.exportSongFile(),
+							},
+						]),
 			],
 		});
 		this.addCleanup('saveMenu', () => saveMenu.destroy());
-		this.export = new Button({ icon: 'download', variant: 'flat', tooltip: below('Save the song'), onPointerPress: () => saveMenu.open({ anchor: this.export }) });
+		this.export = new Button({
+			icon: 'download',
+			variant: 'flat',
+			tooltip: below('Save the song'),
+			onPointerPress: () => saveMenu.open({ anchor: this.export }),
+		});
 
 		new Bar({
 			variant: 'bar',
@@ -201,7 +254,13 @@ export default class Transport extends Component {
 				new Component({
 					addClass: 'group',
 					append: [
-						new Button({ icon: 'backward-step', variant: 'flat', tooltip: below('Back to the start'), onPointerPress: () => studio.engine.seek(studio.song.loop.on ? studio.song.loop.start * STEPS_PER_BAR : 0) }),
+						new Button({
+							icon: 'backward-step',
+							variant: 'flat',
+							tooltip: below('Back to the start'),
+							onPointerPress: () =>
+								studio.engine.seek(studio.song.loop.on ? studio.song.loop.start * STEPS_PER_BAR : 0),
+						}),
 						this.play,
 						this.record,
 						this.position,
@@ -212,7 +271,22 @@ export default class Transport extends Component {
 					],
 				}),
 				new Component({ addClass: 'group', append: [this.bpm, this.key, this.scale] }),
-				new Component({ addClass: 'group', append: [this.undo, this.redo, this.export, this.fades, this.tuner, this.sounds, this.cover, this.karaoke, this.gear, this.midiLight, kidModeButton({ beforeReload: () => studio.flush() })] }),
+				new Component({
+					addClass: 'group',
+					append: [
+						this.undo,
+						this.redo,
+						this.export,
+						this.fades,
+						this.tuner,
+						this.sounds,
+						this.cover,
+						this.karaoke,
+						this.gear,
+						this.midiLight,
+						kidModeButton({ beforeReload: () => studio.flush() }),
+					],
+				}),
 			],
 		});
 
@@ -234,7 +308,8 @@ export default class Transport extends Component {
 		this.redo.options.disabled = !studio.history.canRedo;
 		if (Number(this.bpm.options.value) !== studio.song.bpm) this.bpm.options.value = studio.song.bpm;
 		if (Number(this.key.options.value) !== studio.song.key) this.key.options.value = studio.song.key;
-		if (this.loopRecord.options.value !== (studio.song.loopRecord || 'stack')) this.loopRecord.options.value = studio.song.loopRecord || 'stack';
+		if (this.loopRecord.options.value !== (studio.song.loopRecord || 'stack'))
+			this.loopRecord.options.value = studio.song.loopRecord || 'stack';
 		if (this.scale.options.value !== studio.song.scale) this.scale.options.value = studio.song.scale;
 	}
 

@@ -10,7 +10,15 @@ const songWithRecordings = () => {
 		createTrack({
 			kind: 'audio',
 			clips: [
-				createClip({ start: 0, length: 2, audio: { id: 'one', trim: 0.2 }, takes: [{ id: 'one', trim: 0.2 }, { id: 'one', trim: 4.2 }] }),
+				createClip({
+					start: 0,
+					length: 2,
+					audio: { id: 'one', trim: 0.2 },
+					takes: [
+						{ id: 'one', trim: 0.2 },
+						{ id: 'one', trim: 4.2 },
+					],
+				}),
 				createClip({ start: 2, length: 1, audio: { id: 'two', trim: 0 } }),
 			],
 		}),

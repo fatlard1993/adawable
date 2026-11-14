@@ -38,7 +38,9 @@ describe('voice', () => {
 	});
 
 	test('the worklet source parses', () => {
-		expect(() => new Function('AudioWorkletProcessor', 'registerProcessor', 'sampleRate', processorSource())).not.toThrow();
+		expect(
+			() => new Function('AudioWorkletProcessor', 'registerProcessor', 'sampleRate', processorSource()),
+		).not.toThrow();
 	});
 
 	test('the worklet auto-tunes a sharp note as it plays', () => {

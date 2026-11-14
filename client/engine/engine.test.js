@@ -177,7 +177,8 @@ describe('sound', () => {
 	test('every instrument plays and stops', () => {
 		const context = new FakeAudioContext();
 		const graph = new Graph(context);
-		for (const instrument of Object.keys(SYNTHS)) playNote(context, graph.master, { kind: 'synth', instrument }, 60, 0).stop(1);
+		for (const instrument of Object.keys(SYNTHS))
+			playNote(context, graph.master, { kind: 'synth', instrument }, 60, 0).stop(1);
 		for (const instrument of Object.keys(DRUM_KITS))
 			for (let voice = 0; voice < 8; voice++) playNote(context, graph.master, { kind: 'drums', instrument }, voice, 0);
 		expect(context.created).toBeGreaterThan(50);

@@ -74,7 +74,12 @@ export default function coverEditor({ cover: start, title, onSave }) {
 	const stickerLayer = new Component({ addClass: 'stickers' });
 	const showStickers = () =>
 		(stickerLayer.options.content = cover.stickers.map(
-			({ emoji, x, y, size }) => new Component({ addClass: 'sticker', textContent: emoji, style: { left: `${x}px`, top: `${y}px`, fontSize: `${size}px` } }),
+			({ emoji, x, y, size }) =>
+				new Component({
+					addClass: 'sticker',
+					textContent: emoji,
+					style: { left: `${x}px`, top: `${y}px`, fontSize: `${size}px` },
+				}),
 		));
 
 	const board = new Whiteboard({
@@ -86,7 +91,11 @@ export default function coverEditor({ cover: start, title, onSave }) {
 		lines: cover.lines,
 		drawThrottle: 0,
 		onLine: ({ detail: { color, width: lineWidth, line } }) => {
-			cover.lines.push({ color, width: lineWidth, line: line.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) });
+			cover.lines.push({
+				color,
+				width: lineWidth,
+				line: line.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })),
+			});
 			done.push('line');
 		},
 	});
@@ -97,7 +106,12 @@ export default function coverEditor({ cover: start, title, onSave }) {
 			if (!sticker) return;
 			event.stopPropagation();
 			const rect = boardBox.elem.getBoundingClientRect();
-			cover.stickers.push({ emoji: sticker, x: Math.round(event.clientX - rect.left), y: Math.round(event.clientY - rect.top), size: 56 });
+			cover.stickers.push({
+				emoji: sticker,
+				x: Math.round(event.clientX - rect.left),
+				y: Math.round(event.clientY - rect.top),
+				size: 56,
+			});
 			done.push('sticker');
 			showStickers();
 		},

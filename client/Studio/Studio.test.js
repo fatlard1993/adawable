@@ -68,7 +68,9 @@ describe('Studio', () => {
 		const studio = await open();
 		const canvas = studio.arrangement.canvas.elem;
 		canvas.setPointerCapture = () => {};
-		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 104 * 2 + 10, clientY: 76 * 2 + 10, button: 0, bubbles: true }));
+		canvas.dispatchEvent(
+			new PointerEvent('pointerdown', { clientX: 104 * 2 + 10, clientY: 76 * 2 + 10, button: 0, bubbles: true }),
+		);
 		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 		const keys = studio.song.tracks[2];
 		expect(keys.clips).toHaveLength(1);
@@ -86,7 +88,9 @@ describe('Studio', () => {
 		const canvas = studio.editor.canvas.elem;
 		canvas.setPointerCapture = () => {};
 		const tap = () => {
-			canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 34 * 1 + 5, clientY: 34 * 5 + 5, button: 0, bubbles: true }));
+			canvas.dispatchEvent(
+				new PointerEvent('pointerdown', { clientX: 34 * 1 + 5, clientY: 34 * 5 + 5, button: 0, bubbles: true }),
+			);
 			canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 		};
 		tap();
@@ -142,7 +146,9 @@ describe('Studio', () => {
 		const select = header.elem.querySelector('select');
 		select.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		expect(header.menu.isOpen).toBeFalsy();
-		header.elem.querySelector('.stripe').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		header.elem
+			.querySelector('.stripe')
+			.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		expect(header.menu.isOpen).toBe(true);
 		header.menu.close();
 		studio.destroy();
@@ -221,7 +227,8 @@ describe('Studio', () => {
 		const track = studio.song.tracks.at(-1);
 		trackSettings(studio, track);
 		await new Promise(resolve => setTimeout(resolve, 30));
-		const press = label => [...document.querySelectorAll('dialog button')].find(button => button.textContent.trim() === label).click();
+		const press = label =>
+			[...document.querySelectorAll('dialog button')].find(button => button.textContent.trim() === label).click();
 
 		press('Rock');
 		expect(track.fx).toMatchObject({ drive: 0.6, treble: 0.3 });
@@ -269,7 +276,9 @@ describe('Studio', () => {
 		expect(arrangement.barWidth).toBe(208);
 		const canvas = arrangement.canvas.elem;
 		canvas.setPointerCapture = () => {};
-		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 208 * 3 + 10, clientY: 76 * 1 + 10, button: 0, bubbles: true }));
+		canvas.dispatchEvent(
+			new PointerEvent('pointerdown', { clientX: 208 * 3 + 10, clientY: 76 * 1 + 10, button: 0, bubbles: true }),
+		);
 		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 		expect(studio.song.tracks[1].clips[0].start).toBe(3);
 		arrangement.zoomBy(100);
@@ -368,7 +377,9 @@ describe('Studio', () => {
 		expect(studio.transport.gear.elem.classList.contains('grown-up')).toBe(true);
 		expect(document.body.textContent).toContain('Grown-ups: hold');
 		const header = studio.arrangement.headerViews[0];
-		header.elem.querySelector('.stripe').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		header.elem
+			.querySelector('.stripe')
+			.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		expect(header.menu.isOpen).toBeFalsy();
 		localStorage.removeItem('adawable.kidMode');
 		studio.destroy();
@@ -394,7 +405,11 @@ describe('Studio', () => {
 		await studio.addSound({ name: 'Goat', audioId: 'g1', duration: 3 });
 		const track = studio.song.tracks.at(-1);
 		expect(track.name).toBe('🐾 Goat');
-		expect(track.clips[0]).toMatchObject({ start: 2, length: Math.ceil(3 / studio.barSeconds), audio: { id: 'g1', trim: 0 } });
+		expect(track.clips[0]).toMatchObject({
+			start: 2,
+			length: Math.ceil(3 / studio.barSeconds),
+			audio: { id: 'g1', trim: 0 },
+		});
 		expect(studio.selection.clipId).toBe(track.clips[0].id);
 		studio.destroy();
 	});
@@ -470,7 +485,9 @@ describe('Studio', () => {
 	test('clips fade in, out, and crossfade into their neighbors, each one undo', async () => {
 		const studio = await open();
 		const keys = studio.song.tracks[2];
-		studio.change(() => keys.clips.push(createClip({ start: 0, length: 1, notes: [] }), createClip({ start: 1, length: 1, notes: [] })));
+		studio.change(() =>
+			keys.clips.push(createClip({ start: 0, length: 1, notes: [] }), createClip({ start: 1, length: 1, notes: [] })),
+		);
 		const [first, second] = keys.clips;
 		studio.select({ trackId: keys.id, clipId: first.id });
 		studio.fadeSelected('fadeIn');
@@ -497,11 +514,17 @@ describe('Studio', () => {
 		const canvas = arrangement.canvas.elem;
 		canvas.setPointerCapture = () => {};
 		const top = 76 * 2;
-		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 104 * 2, clientY: top + 6, button: 0, bubbles: true }));
-		canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 104 * 3, clientY: top + 6 + (76 - 12) / 2, bubbles: true }));
+		canvas.dispatchEvent(
+			new PointerEvent('pointerdown', { clientX: 104 * 2, clientY: top + 6, button: 0, bubbles: true }),
+		);
+		canvas.dispatchEvent(
+			new PointerEvent('pointermove', { clientX: 104 * 3, clientY: top + 6 + (76 - 12) / 2, bubbles: true }),
+		);
 		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 		expect(studio.song.tracks[2].automation.volume).toEqual([{ step: 48, value: 0.5 }]);
-		canvas.dispatchEvent(new MouseEvent('dblclick', { clientX: 104 * 3, clientY: top + 6 + (76 - 12) / 2, bubbles: true }));
+		canvas.dispatchEvent(
+			new MouseEvent('dblclick', { clientX: 104 * 3, clientY: top + 6 + (76 - 12) / 2, bubbles: true }),
+		);
 		expect(studio.song.tracks[2].automation.volume).toEqual([]);
 		studio.undo();
 		studio.undo();
@@ -516,7 +539,9 @@ describe('Studio', () => {
 		arrangement.showLine(keys.id, 'pan');
 		const canvas = arrangement.canvas.elem;
 		canvas.setPointerCapture = () => {};
-		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, clientY: 76 * 2 + 6, button: 0, bubbles: true }));
+		canvas.dispatchEvent(
+			new PointerEvent('pointerdown', { clientX: 0, clientY: 76 * 2 + 6, button: 0, bubbles: true }),
+		);
 		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 		expect(studio.song.tracks[2].automation).toEqual({ pan: [{ step: 0, value: 1 }] });
 		arrangement.showLine(keys.id, null);
@@ -561,7 +586,8 @@ describe('Studio', () => {
 		const make = context.createAnalyser.bind(context);
 		context.createAnalyser = () => {
 			const analyser = make();
-			analyser.getFloatTimeDomainData = data => data.forEach((_, index) => (data[index] = 0.5 * Math.sin((2 * Math.PI * 110 * index) / 44100)));
+			analyser.getFloatTimeDomainData = data =>
+				data.forEach((_, index) => (data[index] = 0.5 * Math.sin((2 * Math.PI * 110 * index) / 44100)));
 			return analyser;
 		};
 		await tunerDialog(studio);
@@ -580,7 +606,11 @@ describe('Studio', () => {
 		global.fetch = async (url, options = {}) => {
 			if (options.method === 'PATCH') {
 				sent.push(JSON.parse(options.body));
-				if (sent.length === 1) return Response.json({ error: 'Changed', _conflict: true, current: { ...record, _v: 4, song: { ...record.song, bpm: 140 } } }, { status: 409 });
+				if (sent.length === 1)
+					return Response.json(
+						{ error: 'Changed', _conflict: true, current: { ...record, _v: 4, song: { ...record.song, bpm: 140 } } },
+						{ status: 409 },
+					);
 				return Response.json({ ...record, _v: 5 });
 			}
 			return Response.json({});

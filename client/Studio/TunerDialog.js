@@ -1,4 +1,14 @@
-import { Button, Component, Dialog, Label, Notify, Select, readStorage, styled, writeStorage } from '@vanilla-bean/components';
+import {
+	Button,
+	Component,
+	Dialog,
+	Label,
+	Notify,
+	Select,
+	readStorage,
+	styled,
+	writeStorage,
+} from '@vanilla-bean/components';
 
 import { TUNINGS, detectPitch, nearestNote, nearestString } from '../engine/effects';
 import { frequency, noteName } from '../engine/music';

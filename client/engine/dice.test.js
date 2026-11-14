@@ -4,7 +4,8 @@ import { roleOf, rollDrums, rollMelody, rollSong, seeded } from './dice';
 import { inScale } from './music';
 import { createClip, createTrack } from './song';
 
-const inside = (notes, bars) => notes.every(({ step, length }) => step >= 0 && length >= 1 && step + length <= bars * 16);
+const inside = (notes, bars) =>
+	notes.every(({ step, length }) => step >= 0 && length >= 1 && step + length <= bars * 16);
 
 describe('beat dice', () => {
 	test('the same seed rolls the same part', () => {
@@ -71,7 +72,10 @@ describe('rolling a whole song', () => {
 	test('no clips overlap on any track', () => {
 		for (const track of song.tracks) {
 			const clips = [...track.clips].sort((a, b) => a.start - b.start);
-			clips.forEach((clip, index) => index && expect(clip.start).toBeGreaterThanOrEqual(clips[index - 1].start + clips[index - 1].length));
+			clips.forEach(
+				(clip, index) =>
+					index && expect(clip.start).toBeGreaterThanOrEqual(clips[index - 1].start + clips[index - 1].length),
+			);
 		}
 	});
 });

@@ -1,0 +1,28 @@
+# The shared CI for a VBC app (from vanilla-bean-components' templates/ci.yml): the same gates as the pre-push hook,
+# for pushes that skipped it. adawable has no .lld.md documents, so the lld steps are left out.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only token: checkout persists it into .git/config, and the next steps run the branch's own scripts
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun test
+      - run: bun run build
+      # Checked, not fixed: what the build changed is what the push left unformatted
+      - run: git diff --exit-code

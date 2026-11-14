@@ -34,7 +34,11 @@ describe('loop takes', () => {
 
 describe('takes from a phone', () => {
 	test('land on the bar the singer came in at, lined up with the song', () => {
-		expect(placeTake({ zeroOffset: -3.9, duration: 12, firstStep: 33, barSeconds: 2 })).toEqual({ start: 2, trim: 0.10000000000000009, length: 6 });
+		expect(placeTake({ zeroOffset: -3.9, duration: 12, firstStep: 33, barSeconds: 2 })).toEqual({
+			start: 2,
+			trim: 0.10000000000000009,
+			length: 6,
+		});
 	});
 
 	test('a recording that started late moves to the next bar it covers', () => {

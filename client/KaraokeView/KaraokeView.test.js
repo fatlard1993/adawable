@@ -6,10 +6,24 @@ import KaraokeView from './KaraokeView';
 
 beforeEach(() => {
 	global.fetch = async () =>
-		new Response(JSON.stringify({ id: 's', name: 'Dino Stomp', song: { bpm: 120, tracks: [], lyrics: [{ text: 'Dino stomp', step: 0 }, { text: 'Roar', step: 16 }] } }), {
-			status: 200,
-			headers: { 'content-type': 'application/json' },
-		});
+		new Response(
+			JSON.stringify({
+				id: 's',
+				name: 'Dino Stomp',
+				song: {
+					bpm: 120,
+					tracks: [],
+					lyrics: [
+						{ text: 'Dino stomp', step: 0 },
+						{ text: 'Roar', step: 16 },
+					],
+				},
+			}),
+			{
+				status: 200,
+				headers: { 'content-type': 'application/json' },
+			},
+		);
 });
 
 afterEach(() => {
@@ -66,7 +80,20 @@ describe('karaoke on another screen', () => {
 			firstStep: null,
 			start: async () => (view.mic.recording = true),
 			hear: state => state.playing && (heard.push(state.step), (view.mic.firstStep ??= state.step)),
-			stop: () => ((view.mic.recording = false), { buffer: { duration: 1, length: 8, numberOfChannels: 1, sampleRate: 8, getChannelData: () => new Float32Array(8) }, zeroOffset: -0.5, firstStep: 16 }),
+			stop: () => (
+				(view.mic.recording = false),
+				{
+					buffer: {
+						duration: 1,
+						length: 8,
+						numberOfChannels: 1,
+						sampleRate: 8,
+						getChannelData: () => new Float32Array(8),
+					},
+					zeroOffset: -0.5,
+					firstStep: 16,
+				}
+			),
 			close() {},
 		};
 		view.singer = 'Emma';
@@ -80,7 +107,14 @@ describe('karaoke on another screen', () => {
 		view.receive({ type: 'state', playing: false, countInBeat: null, step: 24, bpm: 120 });
 		await new Promise(resolve => setTimeout(resolve, 20));
 		expect(heard).toEqual([16, 20]);
-		expect(sent.at(-1)).toEqual({ type: 'phone-take', id: 'up', singer: 'Emma', zeroOffset: -0.5, duration: 1, firstStep: 16 });
+		expect(sent.at(-1)).toEqual({
+			type: 'phone-take',
+			id: 'up',
+			singer: 'Emma',
+			zeroOffset: -0.5,
+			duration: 1,
+			firstStep: 16,
+		});
 		view.destroy();
 	});
 });

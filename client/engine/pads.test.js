@@ -51,9 +51,20 @@ describe('sound pads', () => {
 	});
 
 	test('song files carry pad and instrument sounds along', () => {
-		const song = { tracks: [createTrack({ instrument: 'sound', sample: { audioId: 'goat' } }), createTrack({ kind: 'drums', pads: { 1: { audioId: 'bark' } } })] };
+		const song = {
+			tracks: [
+				createTrack({ instrument: 'sound', sample: { audioId: 'goat' } }),
+				createTrack({ kind: 'drums', pads: { 1: { audioId: 'bark' } } }),
+			],
+		};
 		expect(recordingIds(song)).toEqual(['goat', 'bark']);
-		remapRecordings(song, new Map([['goat', 'g2'], ['bark', 'b2']]));
+		remapRecordings(
+			song,
+			new Map([
+				['goat', 'g2'],
+				['bark', 'b2'],
+			]),
+		);
 		expect(song.tracks[0].sample.audioId).toBe('g2');
 		expect(song.tracks[1].pads[1].audioId).toBe('b2');
 	});

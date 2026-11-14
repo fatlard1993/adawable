@@ -2,7 +2,16 @@ import { describe, expect, test } from 'bun:test';
 
 import { MemoryStore, sendWaiting } from './store';
 
-const take = (id, recordedAt, extra = {}) => ({ id, name: id, blob: new Blob(['x']), duration: 1, by: 'Emma', recordedAt, status: 'waiting', ...extra });
+const take = (id, recordedAt, extra = {}) => ({
+	id,
+	name: id,
+	blob: new Blob(['x']),
+	duration: 1,
+	by: 'Emma',
+	recordedAt,
+	status: 'waiting',
+	...extra,
+});
 
 describe('field recordings', () => {
 	test('send each waiting one, file then library entry, and mark them sent', async () => {
@@ -48,6 +57,8 @@ describe('field recordings', () => {
 	test('one the studio already has counts as sent', async () => {
 		const store = new MemoryStore();
 		await store.put(take('bark', 1, { audioId: 'file1' }));
-		expect(await sendWaiting(store, { upload: async () => 'x', register: async () => ({ ok: false, status: 409 }) })).toBe(1);
+		expect(
+			await sendWaiting(store, { upload: async () => 'x', register: async () => ({ ok: false, status: 409 }) }),
+		).toBe(1);
 	});
 });

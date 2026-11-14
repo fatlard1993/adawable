@@ -95,16 +95,45 @@ export default class AudioEditor extends Component {
 			appendTo: this.panel,
 			append: [
 				this.title,
-				new Component({ addClass: 'hint', textContent: 'Drag the white edges to cut, the corner squares to fade, the sound to slide it. Shift snaps to the beat.' }),
+				new Component({
+					addClass: 'hint',
+					textContent:
+						'Drag the white edges to cut, the corner squares to fade, the sound to slide it. Shift snaps to the beat.',
+				}),
 				this.takes,
 				new Component({
 					addClass: 'group',
 					append: [
-						new Button({ icon: 'magnifying-glass-minus', variant: 'flat', tooltip: 'Zoom out', onPointerPress: () => this.zoomBy(0.5) }),
-						new Button({ icon: 'magnifying-glass-plus', variant: 'flat', tooltip: 'Zoom in', onPointerPress: () => this.zoomBy(2) }),
-						new Button({ icon: 'expand', variant: 'flat', tooltip: 'Fit the clip', onPointerPress: () => this.fitClip() }),
-						new Button({ textContent: 'Reset cuts and fades', size: 'small', variant: 'flat', onPointerPress: () => this.resetCut() }),
-						new Button({ icon: 'xmark', variant: 'flat', tooltip: 'Close', onPointerPress: () => this.studio.select({ trackId: this.track.id }) }),
+						new Button({
+							icon: 'magnifying-glass-minus',
+							variant: 'flat',
+							tooltip: 'Zoom out',
+							onPointerPress: () => this.zoomBy(0.5),
+						}),
+						new Button({
+							icon: 'magnifying-glass-plus',
+							variant: 'flat',
+							tooltip: 'Zoom in',
+							onPointerPress: () => this.zoomBy(2),
+						}),
+						new Button({
+							icon: 'expand',
+							variant: 'flat',
+							tooltip: 'Fit the clip',
+							onPointerPress: () => this.fitClip(),
+						}),
+						new Button({
+							textContent: 'Reset cuts and fades',
+							size: 'small',
+							variant: 'flat',
+							onPointerPress: () => this.resetCut(),
+						}),
+						new Button({
+							icon: 'xmark',
+							variant: 'flat',
+							tooltip: 'Close',
+							onPointerPress: () => this.studio.select({ trackId: this.track.id }),
+						}),
 					],
 				}),
 			],
@@ -146,7 +175,15 @@ export default class AudioEditor extends Component {
 		const current = takeIndex(clip);
 		this.takes.options.content =
 			clip.takes?.length > 1
-				? clip.takes.map((take, index) => new Button({ variant: 'chip', textContent: `Take ${index + 1}`, pressed: index === current, onPointerPress: () => this.pickTake(index) }))
+				? clip.takes.map(
+						(take, index) =>
+							new Button({
+								variant: 'chip',
+								textContent: `Take ${index + 1}`,
+								pressed: index === current,
+								onPointerPress: () => this.pickTake(index),
+							}),
+					)
 				: [];
 
 		if (changed) requestAnimationFrame(() => this.fitClip());
@@ -209,7 +246,7 @@ export default class AudioEditor extends Component {
 
 		const firstBeat = Math.floor((this.toSeconds(0) - trim) / beat);
 		const lastBeat = Math.ceil((this.toSeconds(width) - trim) / beat);
-		if ((lastBeat - firstBeat) < width / 3) {
+		if (lastBeat - firstBeat < width / 3) {
 			for (let count = firstBeat; count <= lastBeat; count++) {
 				const x = this.toX(trim + count * beat);
 				context.fillStyle = css(colors.white, count % 4 === 0 ? 0.25 : 0.08);
@@ -251,7 +288,8 @@ export default class AudioEditor extends Component {
 
 		context.fillStyle = css(colors.white);
 		for (const x of [this.toX(from), this.toX(to)]) context.fillRect(x - 1.5, 0, 3, HEIGHT);
-		for (const x of [this.toX(from + fadeIn), this.toX(to - fadeOut)]) context.fillRect(x - FADE_HANDLE / 2, 0, FADE_HANDLE, FADE_HANDLE);
+		for (const x of [this.toX(from + fadeIn), this.toX(to - fadeOut)])
+			context.fillRect(x - FADE_HANDLE / 2, 0, FADE_HANDLE, FADE_HANDLE);
 	}
 
 	setPlayhead(step) {
@@ -284,17 +322,23 @@ export default class AudioEditor extends Component {
 	wire() {
 		const canvas = this.canvas.elem;
 
-		canvas.addEventListener('wheel', event => {
-			if (!event.ctrlKey && !event.metaKey) return;
-			event.preventDefault();
-			this.zoomBy(event.deltaY < 0 ? 1.25 : 0.8, pointer(canvas, event).x);
-		}, { passive: false });
+		canvas.addEventListener(
+			'wheel',
+			event => {
+				if (!event.ctrlKey && !event.metaKey) return;
+				event.preventDefault();
+				this.zoomBy(event.deltaY < 0 ? 1.25 : 0.8, pointer(canvas, event).x);
+			},
+			{ passive: false },
+		);
 
 		canvas.addEventListener('pointermove', event => {
 			const { x, y } = pointer(canvas, event);
 			if (!this.drag) {
 				const mode = this.clip && this.buffer && this.grab(x, y);
-				canvas.style.cursor = { in: 'ew-resize', out: 'ew-resize', fadeIn: 'col-resize', fadeOut: 'col-resize', slip: 'grab' }[mode] || 'default';
+				canvas.style.cursor =
+					{ in: 'ew-resize', out: 'ew-resize', fadeIn: 'col-resize', fadeOut: 'col-resize', slip: 'grab' }[mode] ||
+					'default';
 				return;
 			}
 			this.dragTo(x, event);

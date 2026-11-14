@@ -120,20 +120,18 @@ export default function trackSettings(studio, track) {
 			}),
 		);
 
-	const swatches = TRACK_COLORS.map(
-		color => {
-			const swatch = new Swatch({
-				'aria-label': 'Track color',
-				pressed: color === track.color,
-				onPointerPress: () => {
-					edit(() => (track.color = color), true);
-					swatches.forEach((each, index) => (each.options.pressed = TRACK_COLORS[index] === color));
-				},
-			});
-			swatch.elem.style.setProperty('--swatch', color);
-			return swatch;
-		},
-	);
+	const swatches = TRACK_COLORS.map(color => {
+		const swatch = new Swatch({
+			'aria-label': 'Track color',
+			pressed: color === track.color,
+			onPointerPress: () => {
+				edit(() => (track.color = color), true);
+				swatches.forEach((each, index) => (each.options.pressed = TRACK_COLORS[index] === color));
+			},
+		});
+		swatch.elem.style.setProperty('--swatch', color);
+		return swatch;
+	});
 
 	const fields = [
 		new Label(
@@ -168,7 +166,8 @@ export default function trackSettings(studio, track) {
 					min: 1,
 					max: 16,
 					value: midiChannel(track),
-					onChange: ({ value }) => edit(() => (track.midiChannel = Math.max(1, Math.min(16, Math.round(Number(value) || 1))))),
+					onChange: ({ value }) =>
+						edit(() => (track.midiChannel = Math.max(1, Math.min(16, Math.round(Number(value) || 1))))),
 				}),
 			),
 		);
@@ -195,7 +194,11 @@ export default function trackSettings(studio, track) {
 		header: `${track.name} settings`,
 		size: 'fit',
 		body: new Fields({ append: fields }),
-		buttons: [{ textContent: 'Delete track', intent: 'danger', variant: 'flat' }, { textContent: 'Duplicate track', variant: 'flat' }, 'Close'],
+		buttons: [
+			{ textContent: 'Delete track', intent: 'danger', variant: 'flat' },
+			{ textContent: 'Duplicate track', variant: 'flat' },
+			'Close',
+		],
 		onButtonPress: ({ button, closeDialog }) => {
 			if (button.textContent === 'Delete track') studio.deleteTrack(track.id);
 			if (button.textContent === 'Duplicate track') studio.duplicateTrack(track.id);
@@ -243,7 +246,8 @@ const effectFields = (track, edit) => {
 		id,
 	}));
 
-	const showPreset = () => presets.forEach(({ settings, button }) => (button.options.pressed = sameSettings(settings, effectsOf(track))));
+	const showPreset = () =>
+		presets.forEach(({ settings, button }) => (button.options.pressed = sameSettings(settings, effectsOf(track))));
 	showPreset();
 
 	return [
@@ -255,27 +259,38 @@ const effectFields = (track, edit) => {
 
 /** What the voice turns into: tuned to the song's scale, sped up, slowed down, or a robot */
 const voiceFields = (track, edit) => {
-	const buttons = Object.entries(VOICES).map(([id, { label }]) =>
-		new Button({
-			variant: 'chip',
-			textContent: label,
-			pressed: (track.voice || 'off') === id,
-			onPointerPress: () => {
-				edit(() => (track.voice = id === 'off' ? undefined : id));
-				buttons.forEach((button, index) => (button.options.pressed = Object.keys(VOICES)[index] === id));
-			},
-		}),
+	const buttons = Object.entries(VOICES).map(
+		([id, { label }]) =>
+			new Button({
+				variant: 'chip',
+				textContent: label,
+				pressed: (track.voice || 'off') === id,
+				onPointerPress: () => {
+					edit(() => (track.voice = id === 'off' ? undefined : id));
+					buttons.forEach((button, index) => (button.options.pressed = Object.keys(VOICES)[index] === id));
+				},
+			}),
 	);
 	return [
 		new SectionLabel({ textContent: 'Voice' }),
 		new Component({ addClass: 'chips', append: buttons }),
-		new Component({ addClass: 'note', textContent: "Auto-tune snaps singing to the song's key and scale. Turn on the headphones on the track to hear it live." }),
+		new Component({
+			addClass: 'note',
+			textContent:
+				"Auto-tune snaps singing to the song's key and scale. Turn on the headphones on the track to hear it live.",
+		}),
 	];
 };
 
 /** The tuner, listening to this track's input channel */
 const makeTuner = (studio, track) => ({
-	field: new Button({ textContent: 'Tune up', icon: 'guitar', size: 'small', variant: 'flat', onPointerPress: () => tunerDialog(studio, { track }) }),
+	field: new Button({
+		textContent: 'Tune up',
+		icon: 'guitar',
+		size: 'small',
+		variant: 'flat',
+		onPointerPress: () => tunerDialog(studio, { track }),
+	}),
 	stop() {},
 });
 
@@ -288,7 +303,10 @@ const padFields = (studio, track) => [
 			new Label(
 				voice,
 				new Select({
-					options: [{ value: '', label: `Built-in ${voice.toLowerCase()}` }, ...studio.sounds.map(sound => ({ value: sound.audioId, label: `🐾 ${sound.name}` }))],
+					options: [
+						{ value: '', label: `Built-in ${voice.toLowerCase()}` },
+						...studio.sounds.map(sound => ({ value: sound.audioId, label: `🐾 ${sound.name}` })),
+					],
 					value: track.pads?.[index]?.audioId || '',
 					onChange: ({ value }) => studio.useSound(track, value || null, index),
 				}),
