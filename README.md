@@ -6,6 +6,8 @@ A little music studio that runs in the browser, made for making songs with kids.
 
 Built with [Bun](https://bun.sh), Web Audio and Web MIDI, on [@vanilla-bean/components](https://github.com/fatlard1993/vanilla-bean-components).
 
+![The studio: Dino Stomp's drums, bass, chords and melody laid out bar by bar under named Intro, Verse and Chorus sections, with track controls on the left and the transport across the top](docs/studio.png)
+
 ## What's in it
 
 - **Make music**: drum grids, a piano roll that only shows notes in the song's key, synthesized drums and synths (no samples to download), and anything recorded (a voice, a guitar, the dog) playable as an instrument.
@@ -15,6 +17,13 @@ Built with [Bun](https://bun.sh), Web Audio and Web MIDI, on [@vanilla-bean/comp
 - **Share**: export a WAV, save a song with its recordings as one file, draw covers, collect songs into albums and play them through.
 - **Kid mode**: big buttons, the grown-up menus hidden, and nothing deleted for good.
 - **Gear**: MIDI keyboards and pads (a Novation Circuit plays, records and follows the tempo), MIDI out to hardware synths.
+
+<p>
+	<img src="docs/song-list.png" alt="The song list: an album shelf with a unicorn-covered record, and three song cards with drawn covers of a dinosaur, a cat and a pizza" width="49%" />
+	<img src="docs/album.png" alt="An album page: its cover beside a track list of three songs with play, reorder and remove buttons" width="49%" />
+</p>
+
+![Three phone screens: the karaoke view with the song's cover, words and a remote; eight big drum pads from the song's kit; and the field recorder with its big round record button](docs/phones.png)
 
 ## Getting started
 

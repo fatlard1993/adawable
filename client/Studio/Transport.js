@@ -31,6 +31,11 @@ const Bar = styled(
 			width: 4.5em;
 		}
 
+		& select {
+			flex: none;
+			width: auto;
+		}
+
 		& .group {
 			display: flex;
 			align-items: center;
@@ -135,7 +140,7 @@ export default class Transport extends Component {
 		this.scale = new Select({
 			addClass: 'grown-up',
 			'aria-label': 'Scale',
-			title: 'Which notes to use',
+			title: "Which notes to use: Happy is major, Moody is minor, Can't miss is pentatonic",
 			options: Object.entries(SCALES).map(([value, { label }]) => ({ value, label })),
 			value: song.scale,
 			onChange: ({ value }) => studio.change(() => (studio.song.scale = value)),

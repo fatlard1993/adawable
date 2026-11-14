@@ -22,7 +22,7 @@ const Panel = styled(
 		border-top: 3px solid var(--track-color, ${colors.border});
 		background: ${colors.surface};
 
-		& > .vbc-Toolbar {
+		& > .editor-bar {
 			justify-content: flex-start;
 			padding: ${space.xs} ${space.sm};
 		}
@@ -126,6 +126,7 @@ export default class NoteEditor extends Component {
 		this.hint = new Component({ addClass: 'hint' });
 
 		new Toolbar({
+			addClass: 'editor-bar',
 			appendTo: this.panel,
 			append: [
 				this.title,

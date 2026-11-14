@@ -28,12 +28,11 @@ const Room = styled(
 		background: radial-gradient(circle at 50% 30%, ${colors.alpha(colors.purple, 0.55)}, ${colors.blackish()} 70%);
 		color: ${colors.white};
 
-		& > .vbc-Button {
-			position: absolute;
-			top: ${space.md};
-			right: ${space.md};
-			z-index: 2;
-			opacity: 0.5;
+		& > .top {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			padding: ${space.sm} ${space.md} 0;
 		}
 
 		& .remote {
@@ -44,7 +43,7 @@ const Room = styled(
 			padding: ${space.md};
 		}
 
-		& .remote .vbc-Button {
+		& .remote button {
 			font-size: 1.3em;
 			padding: ${space.md} ${space.xl};
 		}
@@ -98,23 +97,27 @@ export default class KaraokeView extends Room {
 		document.title = `${result.body.name} · Karaoke`;
 		this.anchor.bpm = song.bpm || 100;
 
-		if (!this.options.album) {
-			new Link({
-				icon: 'drum',
-				variant: 'button',
-				textContent: 'Pads',
-				href: `#${paths.pads(this.options.id)}`,
-				tooltip: false,
-				appendTo: this,
-				style: { position: 'absolute', top: '12px', left: '12px', zIndex: 2 },
-			});
-		}
-		new Button({
-			icon: 'expand',
-			variant: 'flat',
-			tooltip: 'Full screen',
+		new Component({
+			addClass: 'top',
 			appendTo: this,
-			onPointerPress: () => (document.fullscreenElement ? document.exitFullscreen() : this.elem.requestFullscreen?.()),
+			append: [
+				this.options.album
+					? new Component()
+					: new Link({
+							icon: 'drum',
+							variant: 'button',
+							textContent: 'Pads',
+							href: `#${paths.pads(this.options.id)}`,
+							tooltip: false,
+						}),
+				new Button({
+					icon: 'expand',
+					variant: 'flat',
+					tooltip: 'Full screen',
+					onPointerPress: () =>
+						document.fullscreenElement ? document.exitFullscreen() : this.elem.requestFullscreen?.(),
+				}),
+			],
 		});
 		this.buildRemote();
 		this.screen = new KaraokeScreen({ appendTo: this });

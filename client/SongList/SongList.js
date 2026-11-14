@@ -217,7 +217,12 @@ export default class SongList extends View {
 					new SectionLabel({ textContent: 'Songs' }),
 				]
 			: [];
-		this.show([...shelf, new Grid({ append: songs.map(song => this.card(song)) })]);
+		this.show(
+			new Component({
+				style: { paddingTop: '18px' },
+				append: [...shelf, new Grid({ append: songs.map(song => this.card(song)) })],
+			}),
+		);
 	}
 
 	albumCard(album) {

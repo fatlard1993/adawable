@@ -9,7 +9,7 @@ const apply = on => {
 	appendStyles(
 		`
 		html.kid-mode { font-size: 118%; }
-		html.kid-mode .vbc-Button { min-height: 2.6em; min-width: 2.6em; }
+		html.kid-mode button { min-height: 2.6em; min-width: 2.6em; }
 		html.kid-mode .grown-up { display: none !important; }
 	`,
 		'adawable-kid-mode',

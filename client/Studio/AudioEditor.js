@@ -19,7 +19,7 @@ const Panel = styled(
 		border-top: 3px solid var(--track-color, ${colors.border});
 		background: ${colors.surface};
 
-		& > .vbc-Toolbar {
+		& > .editor-bar {
 			justify-content: flex-start;
 			padding: ${space.xs} ${space.sm};
 		}
@@ -92,6 +92,7 @@ export default class AudioEditor extends Component {
 		this.takes = new Component({ addClass: 'group' });
 
 		new Toolbar({
+			addClass: 'editor-bar',
 			appendTo: this.panel,
 			append: [
 				this.title,
