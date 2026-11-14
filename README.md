@@ -76,7 +76,7 @@ Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings
 
 The Backup button on the song list downloads everything (every song, album, sound and recording) as one `.adawable-backup` file, and restores one. Restoring only adds what's missing: nothing already in the studio is changed or removed, so restoring twice, or onto a studio with songs of its own, is safe.
 
-The server also saves a backup by itself each night (3 AM unless set otherwise, or within the hour after the computer wakes if it was asleep), skips nights with nothing new, and keeps the last seven. They're listed in the same menu to download. Each backup carries every recording, so they take as much space as the recordings do; copy one to another drive now and then for a dead-disk day.
+The server also saves a backup by itself each night (3 AM unless set otherwise, or within the hour after the computer wakes if it was asleep), skips nights with nothing new, and keeps the last seven, listed in the same menu to download as the same single file. Each night is only a small snapshot of the songs, albums and sounds. Recordings never change once saved, so each one is kept just once beside the snapshots, as a hard link to the original: it costs no extra space and still holds the sound if the original is deleted. The backups live on the same drive, though, so download one to somewhere else now and then for a dead-disk day.
 
 ## Covers
 

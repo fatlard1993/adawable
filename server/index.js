@@ -17,7 +17,7 @@ import {
 import Argi from 'argi-cli';
 
 import audioRoutes from './audio';
-import { backupName, backupStream, listBackups, nightlyBackups, restoreBackup } from './backup';
+import { backupName, backupStream, listBackups, nightlyBackups, nightlyStream, restoreBackup } from './backup';
 import { ensureCertificate } from './certificate';
 import { hostGuard } from './hosts';
 import live, { lanAddresses } from './live';
@@ -126,10 +126,8 @@ const backupRoutes = async request => {
 	if (requestMatch('GET', '/api/backups', request)) return Response.json(listBackups(backupFolder));
 	const nightly = requestMatch('GET', '/api/backups/:name', request);
 	if (nightly) {
-		const found = listBackups(backupFolder).find(({ name }) => name === nightly.name);
-		return found
-			? download(Bun.file(path.join(backupFolder, found.name)), found.name)
-			: Response.json({ error: 'Not found' }, { status: 404 });
+		const stream = nightlyStream(backupFolder, nightly.name);
+		return stream ? download(stream, nightly.name) : Response.json({ error: 'Not found' }, { status: 404 });
 	}
 	return undefined;
 };

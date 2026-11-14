@@ -1,4 +1,14 @@
-import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'fs';
+import {
+	copyFileSync,
+	existsSync,
+	linkSync,
+	mkdirSync,
+	readFileSync,
+	readdirSync,
+	statSync,
+	unlinkSync,
+	writeFileSync,
+} from 'fs';
 import path from 'path';
 
 import { normalizeFields, validateFields } from '@vanilla-bean/components/app';
@@ -6,26 +16,29 @@ import { normalizeFields, validateFields } from '@vanilla-bean/components/app';
 const MAGIC = 'ADAB';
 const VERSION = 1;
 const RECORDING = /^[a-z0-9]+$/;
-const BACKUP = /^adawable-\d{4}-\d{2}-\d{2}\.adawable-backup$/;
+const SNAPSHOT = /^adawable-\d{4}-\d{2}-\d{2}\.json$/;
+const KEPT_RECORDINGS = 'recordings';
 const COLLECTIONS = ['songs', 'albums', 'sounds'];
 
 const recordingsIn = folder => (existsSync(folder) ? readdirSync(folder).filter(name => RECORDING.test(name)) : []);
 
+const contentsOf = db => Object.fromEntries(COLLECTIONS.map(name => [name, db.data[name] || {}]));
+
 /**
- * Everything the studio keeps, as one stream: a short header, the songs, albums and sounds as JSON with a table of
- * where each recording sits, then the recordings' bytes straight off the disk, so a big collection never has to fit
- * in memory
+ * A backup as one stream: a short header, the songs, albums and sounds as JSON with a table of where each recording
+ * sits, then the recordings' bytes straight off the disk, so a big collection never has to fit in memory
  */
-export const backupStream = ({ db, audioFolder }) => {
+const streamBackup = ({ contents, made, ids, folder }) => {
 	const files = [];
 	let offset = 0;
-	for (const id of recordingsIn(audioFolder)) {
-		const { size } = statSync(path.join(audioFolder, id));
+	for (const id of ids) {
+		const file = path.join(folder, id);
+		if (!existsSync(file)) continue;
+		const { size } = statSync(file);
 		files.push({ id, offset, length: size });
 		offset += size;
 	}
-	const contents = Object.fromEntries(COLLECTIONS.map(name => [name, db.data[name] || {}]));
-	const json = new TextEncoder().encode(JSON.stringify({ version: VERSION, made: Date.now(), ...contents, files }));
+	const json = new TextEncoder().encode(JSON.stringify({ version: VERSION, made, ...contents, files }));
 	const header = new Uint8Array(12);
 	header.set(new TextEncoder().encode(MAGIC));
 	new DataView(header.buffer).setUint32(4, VERSION, true);
@@ -36,13 +49,17 @@ export const backupStream = ({ db, audioFolder }) => {
 			controller.enqueue(header);
 			controller.enqueue(json);
 			for (const { id } of files) {
-				const reader = Bun.file(path.join(audioFolder, id)).stream().getReader();
+				const reader = Bun.file(path.join(folder, id)).stream().getReader();
 				for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) controller.enqueue(chunk.value);
 			}
 			controller.close();
 		},
 	});
 };
+
+/** Everything the studio keeps right now, to download */
+export const backupStream = ({ db, audioFolder }) =>
+	streamBackup({ contents: contentsOf(db), made: Date.now(), ids: recordingsIn(audioFolder), folder: audioFolder });
 
 /** A problem with the file itself, answered as a 400 with the reason rather than a server error */
 const refuse = message => Object.assign(new Error(message), { status: 400 });
@@ -98,54 +115,99 @@ export const restoreBackup = async ({ db, audioFolder, buffer, fields }) => {
 	return counts;
 };
 
-/** Writes a stream to a file a chunk at a time, so a backup bigger than memory still fits */
-export const saveStream = async (stream, file) => {
-	const writer = Bun.file(file).writer();
-	for await (const chunk of stream) writer.write(chunk);
-	await writer.end();
-};
-
-export const backupName = (date = new Date()) => {
+const day = date => {
 	const pad = number => String(number).padStart(2, '0');
-	return `adawable-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.adawable-backup`;
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-export const listBackups = folder =>
-	existsSync(folder)
-		? readdirSync(folder)
-				.filter(name => BACKUP.test(name))
-				.sort()
-				.reverse()
-				.map(name => ({
-					name,
-					size: statSync(path.join(folder, name)).size,
-					made: statSync(path.join(folder, name)).mtimeMs,
-				}))
-		: [];
+/** What a backup file is called when downloaded */
+export const backupName = (date = new Date()) => `adawable-${day(date)}.adawable-backup`;
+
+const snapshotName = date => `adawable-${day(date)}.json`;
+
+const readSnapshot = (folder, name) => JSON.parse(readFileSync(path.join(folder, name), 'utf8'));
+
+/** The nightly backups, newest first, each with the size its download will be */
+export const listBackups = folder => {
+	if (!existsSync(folder)) return [];
+	const kept = path.join(folder, KEPT_RECORDINGS);
+	return readdirSync(folder)
+		.filter(name => SNAPSHOT.test(name))
+		.sort()
+		.reverse()
+		.map(name => {
+			const snapshot = readSnapshot(folder, name);
+			const recordings = snapshot.files.reduce(
+				(total, id) => total + (existsSync(path.join(kept, id)) ? statSync(path.join(kept, id)).size : 0),
+				0,
+			);
+			return {
+				name: name.replace(/\.json$/, '.adawable-backup'),
+				size: statSync(path.join(folder, name)).size + recordings,
+				made: snapshot.made,
+			};
+		});
+};
+
+/** A nightly backup as the same single file a download-now gives, put together from its snapshot and the kept recordings */
+export const nightlyStream = (folder, name) => {
+	const snapshotFile = name.replace(/\.adawable-backup$/, '.json');
+	if (!SNAPSHOT.test(snapshotFile) || !existsSync(path.join(folder, snapshotFile))) return null;
+	const { made, files, ...contents } = readSnapshot(folder, snapshotFile);
+	return streamBackup({ contents, made, ids: files, folder: path.join(folder, KEPT_RECORDINGS) });
+};
+
+/**
+ * Keeps one copy of a recording for the backups. Recordings never change once saved, so a hard link costs no space
+ * and still holds the sound if the original is deleted; across drives it falls back to a copy.
+ */
+const keepRecording = (from, to) => {
+	if (existsSync(to)) return;
+	try {
+		linkSync(from, to);
+	} catch {
+		copyFileSync(from, to);
+	}
+};
 
 /** What the studio holds right now, cheaply: when it was saved and which recordings it has */
 const fingerprint = ({ dbPath, audioFolder }) =>
 	`${existsSync(dbPath) ? statSync(dbPath).mtimeMs : 0}:${recordingsIn(audioFolder).join(',')}`;
 
 /**
- * A backup each night at `hour`, or within the hour after the computer wakes if it slept through it. A night with
- * nothing new since the last backup is skipped, and only the newest `keep` are kept.
+ * A backup each night at `hour`, or within the hour after the computer wakes if it slept through it. Each night is a
+ * small snapshot of the songs, albums and sounds; every recording is kept once, beside them, however many nights use
+ * it. A night with nothing new is skipped; past `keep` nights the oldest go, with recordings no remaining night uses.
  */
 export const nightlyBackups = ({ db, dbPath, audioFolder, folder, hour = 3, keep = 7, now = () => new Date() }) => {
 	let lastFingerprint = null;
 
+	const prune = () => {
+		const snapshots = readdirSync(folder)
+			.filter(name => SNAPSHOT.test(name))
+			.sort()
+			.reverse();
+		for (const old of snapshots.slice(keep)) unlinkSync(path.join(folder, old));
+		const used = new Set(snapshots.slice(0, keep).flatMap(name => readSnapshot(folder, name).files));
+		const kept = path.join(folder, KEPT_RECORDINGS);
+		for (const id of recordingsIn(kept)) if (!used.has(id)) unlinkSync(path.join(kept, id));
+	};
+
 	const run = async () => {
 		const today = now();
-		const name = backupName(today);
-		const backups = listBackups(folder);
-		if (backups.some(backup => backup.name === name) || today.getHours() < hour) return null;
+		const name = snapshotName(today);
+		if (today.getHours() < hour || existsSync(path.join(folder, name))) return null;
 		const current = fingerprint({ dbPath, audioFolder });
-		if (current === lastFingerprint && backups.length) return null;
-		mkdirSync(folder, { recursive: true });
-		await saveStream(backupStream({ db, audioFolder }), path.join(folder, name));
+		if (current === lastFingerprint && listBackups(folder).length) return null;
+
+		const kept = path.join(folder, KEPT_RECORDINGS);
+		mkdirSync(kept, { recursive: true });
+		const files = recordingsIn(audioFolder);
+		for (const id of files) keepRecording(path.join(audioFolder, id), path.join(kept, id));
+		writeFileSync(path.join(folder, name), JSON.stringify({ made: today.getTime(), ...contentsOf(db), files }));
 		lastFingerprint = current;
-		for (const old of listBackups(folder).slice(keep)) unlinkSync(path.join(folder, old.name));
-		return name;
+		prune();
+		return backupName(today);
 	};
 
 	const timer = setInterval(
