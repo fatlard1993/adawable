@@ -30,6 +30,8 @@ bun run start    # production
 
 Open the studio at `http://localhost:8036` on the computer with the speakers. Phones and tablets join from the QR codes inside the app.
 
+With the studio running, `bun run demo` adds a finished demo song ("Dino Stomp", with sections, timed lyrics and a cover) to try everything on.
+
 Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings in `~/.adawable/audio/`, and the phones' certificate in `~/.adawable/certificate/`.
 
 - `--data <folder>` moves all of that, `--port` changes the port (8036), and `--securePort` the secure one phones open (8037; 0 turns it off).
@@ -95,6 +97,7 @@ The plug button opens the gear settings, kept per computer. MIDI and the audio i
 - `client/live/`: what the studio and album pages share with phones and tablets: `ScreenLink` (the room a phone joins), `phone.js` (QR codes and addresses), `KaraokeScreen`.
 - Phone and tablet pages: `KaraokeView` (words, remote, phone mic), `PadsView`, `Field` (field recorder with on-phone storage). Also `SongList`, `Album`, `Cover`, `kidMode.js`.
 - `client/testing/`: the stand-ins tests use for Web Audio and the page.
+- `scripts/`: `bun run demo` and the demo song it adds.
 - `server/`: songs, albums and sounds through the app kit's `createStore`/`crudRoutes` (songs are versioned, so two screens can't silently overwrite each other), `audio.js` (recordings as files), `live.js` (a room per song or album that passes each screen's messages to the others, and the addresses phones open), `certificate.js` (the secure port's own certificate), `hosts.js` (answering only to this machine's names).
 
 ## Developing
