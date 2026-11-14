@@ -1,6 +1,8 @@
 module.exports = {
 	skipWords: [
 		'adawable',
+		'dino',
+		'enqueue',
 		'uint',
 		'Uint',
 		'arrowleft',

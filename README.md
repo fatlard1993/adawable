@@ -14,7 +14,7 @@ Built with [Bun](https://bun.sh), Web Audio and Web MIDI, on [@vanilla-bean/comp
 - **Build songs**: clips you drag, split, trim and fade; named sections you can loop, duplicate and move; volume, pan, reverb and echo lines drawn across the song; loop recording with stacked takes; beat dice and rolled-up song sketches; undo for everything.
 - **Record**: from an audio interface, several mics at once, lossless and lined up to the beat, with a count-in, auto-tune and other voices, amp effects, and a tuner.
 - **Sing and play together**: karaoke with lyrics that sweep in time; phones and tablets join by QR code to show the words, sing into their own mic, play drum pads, or record sounds out in the yard (kept on the phone until the Wi-Fi comes back).
-- **Share**: export a WAV, save a song with its recordings as one file, draw covers, collect songs into albums and play them through.
+- **Share and keep**: export a WAV, save a song with its recordings as one file, draw covers, collect songs into albums and play them through; back everything up in one file, with a backup saved by itself every night.
 - **Kid mode**: big buttons, the grown-up menus hidden, and nothing deleted for good.
 - **Gear**: MIDI keyboards and pads (a Novation Circuit plays, records and follows the tempo), MIDI out to hardware synths.
 
@@ -41,8 +41,9 @@ Open the studio at `http://localhost:8036` on the computer with the speakers. Ph
 
 With the studio running, `bun run demo` adds a finished demo song ("Dino Stomp", with sections, timed lyrics and a cover) to try everything on.
 
-Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings in `~/.adawable/audio/`, and the phones' certificate in `~/.adawable/certificate/`.
+Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings in `~/.adawable/audio/`, nightly backups in `~/.adawable/backups/`, and the phones' certificate in `~/.adawable/certificate/`.
 
+- `--backupHour 3` sets the hour of the nightly backup and `--keepBackups 7` how many to keep; `--backupHour=-1` turns them off.
 - `--data <folder>` moves all of that, `--port` changes the port (8036), and `--securePort` the secure one phones open (8037; 0 turns it off).
 - The server only answers to its own names: `localhost`, the machine's hostname (and `.local`), and its home-network addresses. Reaching it by another name (say a `studio.home` your router hands out) needs `--allowHost studio.home`. This stops a web page from pointing a name of its own at the studio.
 - It's meant for a home network: there are no accounts, so anyone on the Wi-Fi who opens it can make and change songs. Don't expose it to the internet.
@@ -70,6 +71,12 @@ Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings
 - **Karaoke**: the microphone button opens a sing-along screen. Write the lyrics, press Tap timing and tap (or press Enter) as each line starts while the song plays; after that the words sweep along in time, with the beat bouncing below. Record straight from it: with no microphone track armed, it makes a Singing track to record onto. "Phone or tablet" shows a QR code to scan (and the address, for a TV browser) on the same Wi-Fi: that screen shows the words full size and follows along whenever the studio plays the song, count-in and all. "Sing on this phone" turns the phone into a microphone: it asks who's singing, then Record my voice plays the song from the computer (count-in and all) while the phone records, and the take lands on that singer's own track, lined up with the song (nudge it in the waveform editor if it's a hair off). The phone only says the take is in once the studio confirms it; if the studio doesn't answer, it keeps the take and offers to send it again, and if the song never starts it stops recording and says why. Phones only lend their microphone to a secure page, so the server also runs one on port 8037 with a certificate of its own, made with openssl; the first visit shows a privacy warning to tap past. The Pads button there opens eight big pads that play any of the song's drum or synth tracks live through the studio (the kit and its sound pads on drums, eight notes up the song's scale on synths), recorded into the song when the studio is recording; several phones can jam at once. It has Play, Stop, Back to start and Record buttons too, so a singer can start their own take; the studio computer does the playing and recording, and needs to have been tapped once since it opened the song (browsers wait for a tap before making sound).
 - **Undo**: Ctrl+Z and Ctrl+Shift+Z, for everything.
 - **Saving**: changes save as you go, and again whenever the page is hidden; a save that fails tries again. If the same song is open on two screens and both change it, the studio asks which version to keep instead of overwriting either. The download button saves a WAV to listen to anywhere, or a song file (`.adawable`: the music, every recording and take, and the lyrics in one file) to open on another computer with "Open a song file" on the song list.
+
+## Backups
+
+The Backup button on the song list downloads everything (every song, album, sound and recording) as one `.adawable-backup` file, and restores one. Restoring only adds what's missing: nothing already in the studio is changed or removed, so restoring twice, or onto a studio with songs of its own, is safe.
+
+The server also saves a backup by itself each night (3 AM unless set otherwise, or within the hour after the computer wakes if it was asleep), skips nights with nothing new, and keeps the last seven. They're listed in the same menu to download. Each backup carries every recording, so they take as much space as the recordings do; copy one to another drive now and then for a dead-disk day.
 
 ## Covers
 
@@ -107,7 +114,7 @@ The plug button opens the gear settings, kept per computer. MIDI and the audio i
 - Phone and tablet pages: `KaraokeView` (words, remote, phone mic), `PadsView`, `Field` (field recorder with on-phone storage). Also `SongList`, `Album`, `Cover`, `kidMode.js`.
 - `client/testing/`: the stand-ins tests use for Web Audio and the page.
 - `scripts/`: `bun run demo` and the demo song it adds.
-- `server/`: songs, albums and sounds through the app kit's `createStore`/`crudRoutes` (songs are versioned, so two screens can't silently overwrite each other), `audio.js` (recordings as files), `live.js` (a room per song or album that passes each screen's messages to the others, and the addresses phones open), `certificate.js` (the secure port's own certificate), `hosts.js` (answering only to this machine's names).
+- `server/`: songs, albums and sounds through the app kit's `createStore`/`crudRoutes` (songs are versioned, so two screens can't silently overwrite each other), `audio.js` (recordings as files), `backup.js` (backups, restores that only add, and the nightly schedule), `live.js` (a room per song or album that passes each screen's messages to the others, and the addresses phones open), `certificate.js` (the secure port's own certificate), `hosts.js` (answering only to this machine's names).
 
 ## Developing
 

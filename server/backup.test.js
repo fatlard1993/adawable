@@ -1,0 +1,92 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import os from 'os';
+import path from 'path';
+import { describe, expect, test } from 'bun:test';
+
+import { backupName, backupStream, listBackups, nightlyBackups, readBackup, restoreBackup } from './backup';
+
+const fields = {
+	songs: { name: { type: 'string', required: true }, song: { type: 'object' }, updated: { type: 'number' } },
+	albums: { name: { type: 'string', required: true }, songIds: { type: 'stringArray' } },
+	sounds: { name: { type: 'string', required: true }, audioId: { type: 'string' } },
+};
+
+const studio = () => {
+	const folder = mkdtempSync(path.join(os.tmpdir(), 'adawable-backup-'));
+	const audioFolder = path.join(folder, 'audio');
+	const db = { data: { songs: {}, albums: {}, sounds: {} }, writes: 0, write: async () => db.writes++ };
+	return { folder, audioFolder, db };
+};
+
+const read = async stream => new Uint8Array(await new Response(stream).arrayBuffer());
+
+describe('backups', () => {
+	test('carry every song, album, sound and recording into another studio, byte for byte', async () => {
+		const from = studio();
+		from.db.data.songs.s1 = { id: 's1', name: 'Dino Stomp', song: { bpm: 112 }, updated: 1, _v: 4 };
+		from.db.data.albums.a1 = { id: 'a1', name: 'First Record', songIds: ['s1'] };
+		from.db.data.sounds.x1 = { id: 'x1', name: 'Goat', audioId: 'goat1' };
+		await Bun.write(path.join(from.audioFolder, 'goat1'), new Uint8Array([1, 2, 3]));
+		await Bun.write(path.join(from.audioFolder, 'take2'), new Uint8Array([9]));
+
+		const backup = await read(backupStream(from));
+		const to = studio();
+		const counts = await restoreBackup({ ...to, buffer: backup, fields });
+
+		expect(counts).toEqual({ songs: 1, albums: 1, sounds: 1, recordings: 2, skipped: 0 });
+		expect(to.db.data.songs.s1).toEqual({ id: 's1', name: 'Dino Stomp', song: { bpm: 112 }, updated: 1, _v: 4 });
+		expect([...readFileSync(path.join(to.audioFolder, 'goat1'))]).toEqual([1, 2, 3]);
+		expect(to.db.writes).toBe(1);
+	});
+
+	test('restoring never changes what is already here, so twice is safe', async () => {
+		const from = studio();
+		from.db.data.songs.s1 = { id: 's1', name: 'From the backup', song: {}, updated: 1 };
+		const backup = await read(backupStream(from));
+		const to = studio();
+		to.db.data.songs.s1 = { id: 's1', name: 'Already here', song: {}, updated: 2 };
+		const counts = await restoreBackup({ ...to, buffer: backup, fields });
+		expect(counts.skipped).toBe(1);
+		expect(to.db.data.songs.s1.name).toBe('Already here');
+	});
+
+	test('refuses files that are not backups, or are cut short', async () => {
+		expect(() => readBackup(new TextEncoder().encode('hello there!').buffer)).toThrow("isn't an adawable backup");
+		const from = studio();
+		await Bun.write(path.join(from.audioFolder, 'take1'), new Uint8Array(100));
+		const backup = await read(backupStream(from));
+		expect(() => readBackup(backup.slice(0, backup.length - 10).buffer)).toThrow('cut short');
+	});
+
+	test('nightly: one a day after the hour, skipped when nothing changed, oldest dropped past the limit', async () => {
+		const live = studio();
+		await Bun.write(path.join(live.audioFolder, 'take1'), new Uint8Array(2048).fill(7));
+		const dbPath = path.join(live.folder, 'songs.json');
+		writeFileSync(dbPath, '{}');
+		const folder = path.join(live.folder, 'backups');
+		let clock = new Date(2026, 10, 14, 2, 0);
+		const nightly = nightlyBackups({ ...live, dbPath, folder, hour: 3, keep: 2, now: () => clock });
+		nightly.stop();
+
+		expect(await nightly.run()).toBeNull();
+		clock = new Date(2026, 10, 14, 3, 5);
+		expect(await nightly.run()).toBe(backupName(clock));
+		const saved = readBackup(readFileSync(path.join(folder, backupName(clock))).buffer);
+		expect(saved.recording(saved.contents.files[0])).toEqual(new Uint8Array(2048).fill(7));
+		expect(await nightly.run()).toBeNull();
+
+		clock = new Date(2026, 10, 15, 4, 0);
+		expect(await nightly.run()).toBeNull();
+
+		writeFileSync(dbPath, '{"changed":true}');
+		clock = new Date(2026, 10, 16, 4, 0);
+		expect(await nightly.run()).toBe(backupName(clock));
+		await Bun.write(path.join(live.audioFolder, 'new1'), new Uint8Array([1]));
+		clock = new Date(2026, 10, 17, 4, 0);
+		await nightly.run();
+		expect(listBackups(folder).map(({ name }) => name)).toEqual([
+			backupName(clock),
+			backupName(new Date(2026, 10, 16)),
+		]);
+	});
+});

@@ -18,7 +18,17 @@ import {
 	styled,
 } from '@vanilla-bean/components';
 
-import { createAlbum, createSong, deleteSong, getAlbums, getSongs, updateSong, uploadAudio } from '../api';
+import {
+	createAlbum,
+	createSong,
+	deleteSong,
+	getAlbums,
+	getSongs,
+	listBackups,
+	restoreBackup,
+	updateSong,
+	uploadAudio,
+} from '../api';
 import { remapRecordings, unpackSong } from '../engine/songFile';
 import { applyRolledSong, createSong as starterSong } from '../engine/song';
 import { isKidMode, kidModeButton } from '../kidMode';
@@ -146,6 +156,24 @@ export default class SongList extends View {
 			onFiles: ([file]) => file && importSongFile(file),
 			appendTo: openButton,
 		});
+
+		const backupButton = new Button({
+			icon: 'box-archive',
+			textContent: 'Backup',
+			variant: 'flat',
+			addClass: 'grown-up',
+			onPointerPress: () => this.openBackups(backupButton),
+		});
+		this.restoreInput = new Input({
+			type: 'file',
+			accept: '.adawable-backup',
+			style: { display: 'none' },
+			'aria-label': 'Backup file',
+			onFiles: ([file]) => file && this.restore(file),
+			appendTo: backupButton,
+		});
+		this.backupMenu = new ContextMenu({ items: [] });
+		this.addCleanup('backupMenu', () => this.backupMenu.destroy());
 
 		new Toolbar({
 			variant: 'bar',
@@ -299,6 +327,55 @@ export default class SongList extends View {
 		card.onLongPress(open);
 
 		return card;
+	}
+
+	/** Download a backup of everything now, restore one, or fetch one of the nightly backups */
+	async openBackups(anchor) {
+		const nightly = await listBackups();
+		const megabytes = size => `${(size / 1024 / 1024).toFixed(size < 1024 * 1024 ? 2 : 1)} MB`;
+		const save = (href, name) => Object.assign(document.createElement('a'), { href, download: name }).click();
+		this.backupMenu.options.items = [
+			{
+				textContent: 'Download a backup now',
+				detail: 'Every song, album, sound and recording in one file',
+				onPointerPress: () => save('/api/backup', ''),
+			},
+			{
+				textContent: 'Restore from a backup',
+				detail: 'Adds what it has; nothing here is changed',
+				onPointerPress: () => this.restoreInput.elem.click(),
+			},
+			{ heading: nightly.length ? 'Nightly backups' : 'No nightly backups yet' },
+			...nightly.map(({ name, size, made }) => ({
+				textContent: new Date(made).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+				detail: megabytes(size),
+				onPointerPress: () => save(`/api/backups/${name}`, name),
+			})),
+		];
+		this.backupMenu.open({ anchor });
+	}
+
+	async restore(file) {
+		try {
+			const added = await restoreBackup(file);
+			const parts = [
+				['songs', 'song'],
+				['albums', 'album'],
+				['sounds', 'sound'],
+				['recordings', 'recording'],
+			]
+				.filter(([key]) => added[key])
+				.map(([key, one]) => `${added[key]} ${added[key] === 1 ? one : key}`);
+			new Notify({
+				intent: 'success',
+				content: parts.length
+					? `Restored ${parts.join(', ')}${added.skipped ? ` (${added.skipped} already here)` : ''}`
+					: 'Everything in that backup is already here',
+			});
+			this.load();
+		} catch (error) {
+			new Notify({ intent: 'danger', content: `Couldn't restore ${file.name}: ${error.message}` });
+		}
 	}
 
 	drawCover(song) {

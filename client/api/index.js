@@ -39,3 +39,16 @@ export const deleteAlbum = (id, options) => albums.delete(id, options);
 export const getSounds = options => sounds.list({ cache: false, ...options });
 
 export const deleteSound = (id, options) => sounds.delete(id, options);
+
+export const listBackups = async () => {
+	const response = await fetch('/api/backups');
+	return response.ok ? response.json() : [];
+};
+
+/** Restores a backup file; answers what it added and what was already here */
+export const restoreBackup = async file => {
+	const response = await fetch('/api/restore', { method: 'POST', body: file });
+	const body = await response.json().catch(() => ({}));
+	if (!response.ok) throw new Error(body.error || `The studio said ${response.status}`);
+	return body;
+};

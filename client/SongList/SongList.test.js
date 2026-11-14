@@ -44,3 +44,18 @@ describe('opening a song file', () => {
 		expect(window.location.hash).toBe('#/songs/new');
 	});
 });
+
+describe('backups from the song list', () => {
+	test('restoring says what came back and what was already here', async () => {
+		const { default: SongList } = await import('./SongList');
+		global.fetch = async url => {
+			if (String(url).endsWith('/api/restore'))
+				return Response.json({ songs: 2, albums: 0, sounds: 1, recordings: 3, skipped: 1 });
+			return Response.json([]);
+		};
+		const list = new SongList({ appendTo: document.body });
+		await list.restore(new File(['x'], 'family.adawable-backup'));
+		expect(document.body.textContent).toContain('Restored 2 songs, 1 sound, 3 recordings (1 already here)');
+		list.destroy();
+	});
+});
