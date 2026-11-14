@@ -1,0 +1,10 @@
+{
+	"name": "adawable",
+	"short_name": "adawable",
+	"lang": "en-US",
+	"orientation": "any",
+	"display": "standalone",
+	"theme_color": "#5b8def",
+	"background_color": "#1b1b1b",
+	"start_url": "."
+}

@@ -1,0 +1,41 @@
+import { crudResource } from '@vanilla-bean/components';
+
+const songs = crudResource('/api/songs');
+const albums = crudResource('/api/albums');
+const sounds = crudResource('/api/sounds');
+
+export const getSongs = options => songs.list({ cache: false, ...options });
+
+export const getSong = (id, options) => songs.read(id, { cache: false, ...options });
+
+export const createSong = options => songs.create(options);
+
+export const updateSong = (id, options) => songs.update(id, { invalidates: [], ...options });
+
+export const deleteSong = (id, options) => songs.delete(id, options);
+
+export const uploadAudio = async blob => {
+	const response = await fetch('/api/audio', { method: 'POST', body: blob });
+	if (!response.ok) throw new Error(`The recording didn't save (${response.status})`);
+	return (await response.json()).id;
+};
+
+export const downloadAudio = async id => {
+	const response = await fetch(`/api/audio/${id}`);
+	if (!response.ok) throw new Error(`A recording is missing (${response.status})`);
+	return response.arrayBuffer();
+};
+
+export const getAlbums = options => albums.list({ cache: false, ...options });
+
+export const getAlbum = (id, options) => albums.read(id, { cache: false, ...options });
+
+export const createAlbum = options => albums.create(options);
+
+export const updateAlbum = (id, options) => albums.update(id, { invalidates: [], ...options });
+
+export const deleteAlbum = (id, options) => albums.delete(id, options);
+
+export const getSounds = options => sounds.list({ cache: false, ...options });
+
+export const deleteSound = (id, options) => sounds.delete(id, options);

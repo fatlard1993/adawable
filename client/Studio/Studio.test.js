@@ -1,0 +1,601 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+
+import { FakeAudioContext } from '../testing/fakeAudio';
+import { silentCanvas, waitFor } from '../testing/helpers';
+import { createClip, createSong, findClip } from '../engine/song';
+
+import { arrangeSection, loopSection, removeSection } from './sections';
+import Studio from './Studio';
+import trackSettings from './TrackSettings';
+import tunerDialog from './TunerDialog';
+
+let record;
+let saved;
+
+beforeEach(() => {
+	silentCanvas();
+	global.AudioContext = FakeAudioContext;
+	record = { id: 'song1', name: 'Dino Stomp', song: createSong() };
+	saved = [];
+	global.fetch = async (url, options = {}) => {
+		const path = String(url);
+		if (options.method === 'PATCH') saved.push(JSON.parse(options.body));
+		const body = path.endsWith('/api/songs/song1') ? record : {};
+		return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+	};
+});
+
+afterEach(() => {
+	document.body.innerHTML = '';
+});
+
+const open = async () => {
+	const studio = new Studio({ id: 'song1', appendTo: document.body });
+	await waitFor(() => studio.arrangement);
+	return studio;
+};
+
+const press = (key, extra = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...extra }));
+
+describe('Studio', () => {
+	test('opens a song with a header per track', async () => {
+		const studio = await open();
+		expect(studio.arrangement).toBeDefined();
+		expect(document.querySelectorAll('.TrackHeader').length).toBe(3);
+		expect(document.body.textContent).toContain('Dino Stomp');
+		studio.destroy();
+	});
+
+	test('selecting a clip opens the editor; deleting it is undoable', async () => {
+		const studio = await open();
+		const drums = studio.song.tracks[0];
+		studio.select({ trackId: drums.id, clipId: drums.clips[0].id });
+		expect(studio.editor.elem.style.display).toBe('');
+
+		press('Delete');
+		expect(studio.song.tracks[0].clips.length).toBe(0);
+		expect(studio.editor.elem.style.display).toBe('none');
+
+		press('z', { ctrlKey: true });
+		expect(studio.song.tracks[0].clips.length).toBe(1);
+
+		press('z', { ctrlKey: true, shiftKey: true });
+		expect(studio.song.tracks[0].clips.length).toBe(0);
+		studio.destroy();
+	});
+
+	test('tapping an empty lane makes a clip there', async () => {
+		const studio = await open();
+		const canvas = studio.arrangement.canvas.elem;
+		canvas.setPointerCapture = () => {};
+		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 104 * 2 + 10, clientY: 76 * 2 + 10, button: 0, bubbles: true }));
+		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		const keys = studio.song.tracks[2];
+		expect(keys.clips).toHaveLength(1);
+		expect(keys.clips[0].start).toBe(2);
+		expect(studio.selection.clipId).toBe(keys.clips[0].id);
+		studio.destroy();
+	});
+
+	test('tapping the editor adds a note and tapping it again takes it away', async () => {
+		const studio = await open();
+		const drums = studio.song.tracks[0];
+		const clip = drums.clips[0];
+		studio.select({ trackId: drums.id, clipId: clip.id });
+		const before = clip.notes.length;
+		const canvas = studio.editor.canvas.elem;
+		canvas.setPointerCapture = () => {};
+		const tap = () => {
+			canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 34 * 1 + 5, clientY: 34 * 5 + 5, button: 0, bubbles: true }));
+			canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		};
+		tap();
+		const current = studio.song.tracks[0].clips[0];
+		expect(current.notes.length).toBe(before + 1);
+		expect(current.notes.at(-1)).toMatchObject({ step: 1, pitch: 5 });
+		tap();
+		expect(studio.song.tracks[0].clips[0].notes.length).toBe(before);
+		studio.destroy();
+	});
+
+	test('changes are saved', async () => {
+		const studio = await open();
+		studio.change(song => (song.bpm = 120));
+		await studio.flush();
+		expect(saved.at(-1).song.bpm).toBe(120);
+		studio.destroy();
+	});
+
+	test('adding a track adds its header', async () => {
+		const studio = await open();
+		studio.arrangement.addTrack('audio');
+		expect(studio.song.tracks.at(-1).kind).toBe('audio');
+		expect(document.querySelectorAll('.TrackHeader').length).toBe(4);
+		studio.destroy();
+	});
+
+	test('MIDI pads play the selected track and record while recording', async () => {
+		const studio = await open();
+		const drums = studio.song.tracks[0];
+		studio.select({ trackId: drums.id });
+		const midi = detail => studio.gear.dispatchEvent(new CustomEvent('midi', { detail }));
+
+		midi({ type: 'noteon', channel: 10, note: 62, velocity: 1 });
+		expect(studio.heldNotes.has('midi:10:62')).toBe(true);
+		midi({ type: 'noteoff', channel: 10, note: 62 });
+		expect(studio.heldNotes.size).toBe(0);
+
+		studio.recording = true;
+		studio.engine.playing = true;
+		studio.engine.currentStep = () => 16 * 5 + 3;
+		midi({ type: 'noteon', channel: 10, note: 62, velocity: 0.5 });
+		const clip = drums.clips.find(({ start }) => start === 5);
+		expect(clip.notes).toEqual([{ step: 3, pitch: 1, length: 1, velocity: 0.5 }]);
+		studio.engine.playing = false;
+		studio.recording = false;
+		studio.destroy();
+	});
+
+	test("a track's dropdowns keep the track menu away", async () => {
+		const studio = await open();
+		const header = studio.arrangement.headerViews[0];
+		const select = header.elem.querySelector('select');
+		select.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		expect(header.menu.isOpen).toBeFalsy();
+		header.elem.querySelector('.stripe').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		expect(header.menu.isOpen).toBe(true);
+		header.menu.close();
+		studio.destroy();
+	});
+
+	test('re-recording over the loop clears it at the first note of each pass', async () => {
+		const studio = await open();
+		const drums = studio.song.tracks[0];
+		studio.song.loopRecord = 'replace';
+		studio.select({ trackId: drums.id });
+		studio.recording = true;
+		studio.engine.playing = true;
+		studio.take = { mode: 'replace', clearedPass: null };
+		studio.engine.currentStep = () => 5;
+		studio.engine.currentPass = () => 0;
+		studio.startNote('a', drums, 0, 1);
+		expect(drums.clips[0].notes).toEqual([{ step: 5, pitch: 0, length: 1, velocity: 1 }]);
+		studio.endNote('a');
+
+		studio.engine.currentStep = () => 7;
+		studio.startNote('s', drums, 1, 1);
+		expect(drums.clips[0].notes).toHaveLength(2);
+		studio.endNote('s');
+
+		studio.engine.currentPass = () => 1;
+		studio.startNote('d', drums, 2, 1);
+		expect(drums.clips[0].notes.map(({ pitch }) => pitch)).toEqual([2]);
+		studio.endNote('d');
+		studio.engine.playing = false;
+		studio.recording = false;
+		studio.destroy();
+	});
+
+	test('the audio editor cuts, fades, and slides a recording', async () => {
+		const studio = await open();
+		const data = new Float32Array(8000 * 10).fill(0.5);
+		studio.engine.buffers.set('r', { duration: 10, sampleRate: 8000, length: data.length, getChannelData: () => data });
+		const clip = createClip({ start: 0, length: 1, audio: { id: 'r', trim: 1 } });
+		studio.arrangement.addTrack('audio');
+		const track = studio.song.tracks.at(-1);
+		track.clips.push(clip);
+		studio.select({ trackId: track.id, clipId: clip.id });
+
+		const editor = studio.audioEditor;
+		expect(editor.elem.style.display).toBe('');
+		editor.fitClip();
+		const canvas = editor.canvas.elem;
+		canvas.setPointerCapture = () => {};
+		const drag = (fromX, toX, y = 100) => {
+			canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: fromX, clientY: y, button: 0, bubbles: true }));
+			canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: toX, clientY: y, bubbles: true }));
+			canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		};
+		const clipSeconds = editor.clipSeconds;
+
+		drag(editor.toX(1 + clipSeconds), editor.toX(1 + clipSeconds - 0.5));
+		expect(clip.cutOut).toBeCloseTo(clipSeconds - 0.5, 2);
+
+		drag(editor.toX(1), editor.toX(1.25));
+		expect(clip.cutIn).toBeCloseTo(0.25, 2);
+
+		drag(editor.toX(1.25), editor.toX(1.5), 5);
+		expect(clip.fadeIn).toBeCloseTo(0.25, 2);
+
+		drag(editor.toX(1 + clipSeconds / 2), editor.toX(1 + clipSeconds / 2 + 0.5));
+		expect(clip.audio.trim).toBeCloseTo(0.5, 2);
+
+		studio.undo();
+		expect(findClip(studio.song, clip.id).clip.audio.trim).toBeCloseTo(1, 5);
+		studio.destroy();
+	});
+
+	test('track settings set the amp and the voice, as one undo', async () => {
+		const studio = await open();
+		studio.arrangement.addTrack('audio');
+		const track = studio.song.tracks.at(-1);
+		trackSettings(studio, track);
+		await new Promise(resolve => setTimeout(resolve, 30));
+		const press = label => [...document.querySelectorAll('dialog button')].find(button => button.textContent.trim() === label).click();
+
+		press('Rock');
+		expect(track.fx).toMatchObject({ drive: 0.6, treble: 0.3 });
+		press('Auto-tune');
+		expect(track.voice).toBe('tune');
+
+		studio.undo();
+		const restored = studio.song.tracks.at(-1);
+		expect(restored.fx).toBeUndefined();
+		expect(restored.voice).toBeUndefined();
+		studio.destroy();
+	});
+
+	test('karaoke shows the line being sung and taps in the timing', async () => {
+		const studio = await open();
+		studio.song.lyrics = [{ text: 'Dino stomp' }, { text: 'Roar roar roar' }];
+		studio.openKaraoke();
+		const karaoke = studio.karaoke;
+		karaoke.update(40);
+		expect(karaoke.current.elem.textContent).toBe('Roar roar roar');
+		expect(karaoke.previous.elem.textContent).toBe('Dino stomp');
+
+		studio.engine.play = async () => {};
+		karaoke.toggleTiming();
+		studio.engine.playing = true;
+		studio.engine.currentStep = () => 17;
+		press('Enter');
+		expect(studio.song.lyrics[0].step).toBe(16);
+		studio.engine.currentStep = () => 47;
+		press('Enter');
+		expect(studio.song.lyrics[1].step).toBe(48);
+
+		studio.engine.playing = false;
+		press('Escape');
+		expect(studio.karaoke).toBeNull();
+		studio.undo();
+		expect(studio.song.lyrics[0].step).toBeUndefined();
+		studio.destroy();
+	});
+
+	test('the timeline zooms, and clips land where they are tapped at any zoom', async () => {
+		const studio = await open();
+		const { arrangement } = studio;
+		arrangement.zoomBy(2);
+		expect(arrangement.barWidth).toBe(208);
+		const canvas = arrangement.canvas.elem;
+		canvas.setPointerCapture = () => {};
+		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 208 * 3 + 10, clientY: 76 * 1 + 10, button: 0, bubbles: true }));
+		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		expect(studio.song.tracks[1].clips[0].start).toBe(3);
+		arrangement.zoomBy(100);
+		expect(arrangement.barWidth).toBe(416);
+		arrangement.zoomBy(0.001);
+		expect(arrangement.barWidth).toBe(24);
+		arrangement.zoomBy(104 / 24);
+		studio.destroy();
+	});
+
+	test('presses from another screen drive the studio', async () => {
+		const studio = await open();
+		const calls = [];
+		studio.engine.play = async () => calls.push('play');
+		studio.engine.stop = () => calls.push('stop');
+		studio.engine.seek = step => calls.push(`seek ${step}`);
+		studio.toggleRecord = async () => calls.push('record');
+		await studio.remote('play');
+		await studio.remote('record');
+		await studio.remote('stop');
+		await studio.remote('start');
+		expect(calls).toEqual(['play', 'record', 'stop', 'seek 0']);
+		studio.destroy();
+	});
+
+	test('the dice roll new notes into the open clip, and undo brings the old ones back', async () => {
+		const studio = await open();
+		studio.engine.play = async () => {};
+		const drums = studio.song.tracks[0];
+		const before = structuredClone(drums.clips[0].notes);
+		studio.select({ trackId: drums.id, clipId: drums.clips[0].id });
+		studio.editor.roll();
+		const rolled = studio.song.tracks[0].clips[0].notes;
+		expect(rolled.some(({ step, pitch }) => step === 0 && pitch === 0)).toBe(true);
+		studio.undo();
+		expect(studio.song.tracks[0].clips[0].notes).toEqual(before);
+		studio.destroy();
+	});
+
+	test('rolling a whole song swaps the instruments, keeps the microphones, and undoes in one', async () => {
+		const studio = await open();
+		studio.arrangement.addTrack('audio');
+		const voice = studio.song.tracks.at(-1);
+		studio.rollWholeSong();
+		expect(studio.song.tracks.map(({ name }) => name)).toEqual(['Drums', 'Bass', 'Chords', 'Melody', voice.name]);
+		expect(studio.song.loop.on).toBe(false);
+		studio.undo();
+		expect(studio.song.tracks.map(({ name }) => name)).toEqual(['Drums', 'Bass', 'Keys', voice.name]);
+		studio.destroy();
+	});
+
+	test('sections loop, rename and remove, each one undo', async () => {
+		const studio = await open();
+		studio.engine.seek = () => {};
+		studio.change(song => {
+			song.sections = [
+				{ id: 'v', start: 0, name: 'Verse', color: '#fff' },
+				{ id: 'c', start: 2, name: 'Chorus', color: '#fff' },
+			];
+		});
+		loopSection(studio, 'v');
+		expect(studio.song.loop).toEqual({ on: true, start: 0, end: 2 });
+		removeSection(studio, 'c');
+		expect(studio.song.sections.map(({ id }) => id)).toEqual(['v']);
+		studio.undo();
+		expect(studio.song.sections).toHaveLength(2);
+		studio.destroy();
+	});
+
+	test('section moves are one undo each, and a move with nowhere to go changes nothing', async () => {
+		const studio = await open();
+		studio.change(song => {
+			song.sections = [
+				{ id: 'v', start: 0, name: 'Verse', color: '#fff' },
+				{ id: 'c', start: 2, name: 'Chorus', color: '#fff' },
+			];
+		});
+		const before = JSON.stringify(studio.song);
+		arrangeSection(studio, 'duplicate', 'v');
+		expect(studio.song.sections).toHaveLength(3);
+		studio.undo();
+		expect(JSON.stringify(studio.song)).toBe(before);
+		const depth = studio.history.undoStack.length;
+		arrangeSection(studio, 'earlier', 'v');
+		expect(studio.history.undoStack.length).toBe(depth);
+		expect(JSON.stringify(studio.song)).toBe(before);
+		studio.destroy();
+	});
+
+	test('kid mode keeps tracks safe and the grown-up tools out of the way', async () => {
+		localStorage.setItem('adawable.kidMode', 'true');
+		const studio = await open();
+		const count = studio.song.tracks.length;
+		studio.deleteTrack(studio.song.tracks[0].id);
+		expect(studio.song.tracks).toHaveLength(count);
+		expect(studio.transport.gear.elem.classList.contains('grown-up')).toBe(true);
+		expect(document.body.textContent).toContain('Grown-ups: hold');
+		const header = studio.arrangement.headerViews[0];
+		header.elem.querySelector('.stripe').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		expect(header.menu.isOpen).toBeFalsy();
+		localStorage.removeItem('adawable.kidMode');
+		studio.destroy();
+	});
+
+	test("a take sung on a phone lands on the singer's own track, lined up", async () => {
+		const studio = await open();
+		studio.engine.loadAudio = async () => ({ duration: 9 });
+		await studio.addPhoneTake({ id: 'p1', singer: 'Emma', zeroOffset: -2.3, duration: 9, firstStep: 17 });
+		const track = studio.song.tracks.at(-1);
+		expect(track.name).toBe('🎤 Emma');
+		expect(track.clips[0]).toMatchObject({ start: 1, audio: { id: 'p1' } });
+		expect(track.clips[0].audio.trim).toBeCloseTo(-2.3 + studio.barSeconds, 5);
+		await studio.addPhoneTake({ id: 'p2', singer: 'Emma', zeroOffset: -2.3, duration: 9, firstStep: 17 });
+		expect(studio.song.tracks.filter(({ name }) => name.startsWith('🎤 Emma'))).toHaveLength(2);
+		studio.destroy();
+	});
+
+	test('a field sound drops in at the playhead on its own track', async () => {
+		const studio = await open();
+		studio.engine.loadAudio = async () => ({ duration: 3 });
+		studio.engine.currentStep = () => 16 * 2 + 5;
+		await studio.addSound({ name: 'Goat', audioId: 'g1', duration: 3 });
+		const track = studio.song.tracks.at(-1);
+		expect(track.name).toBe('🐾 Goat');
+		expect(track.clips[0]).toMatchObject({ start: 2, length: Math.ceil(3 / studio.barSeconds), audio: { id: 'g1', trim: 0 } });
+		expect(studio.selection.clipId).toBe(track.clips[0].id);
+		studio.destroy();
+	});
+
+	test('a sound becomes an instrument, or a drum pad, in one undo each', async () => {
+		const studio = await open();
+		studio.sounds = [{ id: 'x', name: 'Goat', audioId: 'goat', duration: 1 }];
+		studio.engine.loadAudio = async () => ({});
+		studio.engine.preview = () => {};
+		await studio.soundInstrument(studio.sounds[0]);
+		const goat = studio.song.tracks.at(-1);
+		expect(goat).toMatchObject({ name: '🐾 Goat', instrument: 'sound', sample: { audioId: 'goat', name: 'Goat' } });
+		await studio.useSound(studio.song.tracks[0], 'goat', 1);
+		expect(studio.song.tracks[0].pads[1]).toEqual({ audioId: 'goat', name: 'Goat' });
+		await studio.useSound(studio.song.tracks[0], null, 1);
+		expect(studio.song.tracks[0].pads[1]).toBeUndefined();
+		studio.undo();
+		expect(studio.song.tracks[0].pads[1]).toEqual({ audioId: 'goat', name: 'Goat' });
+		studio.destroy();
+	});
+
+	test('pads tapped on a phone play the track, and record while recording', async () => {
+		const studio = await open();
+		const drums = studio.song.tracks[0];
+		studio.phonePad({ trackId: drums.id, pitch: 2, down: true, player: 'p' });
+		expect(studio.heldNotes.has(`pad:p:${drums.id}:2`)).toBe(true);
+		studio.phonePad({ trackId: drums.id, pitch: 2, down: false, player: 'p' });
+		expect(studio.heldNotes.size).toBe(0);
+		studio.recording = true;
+		studio.engine.playing = true;
+		studio.engine.currentStep = () => 16 * 6 + 2;
+		studio.phonePad({ trackId: drums.id, pitch: 2, down: true, player: 'p' });
+		studio.phonePad({ trackId: drums.id, pitch: 2, down: false, player: 'p' });
+		expect(drums.clips.find(({ start }) => start === 6).notes[0]).toMatchObject({ step: 2, pitch: 2 });
+		studio.engine.playing = false;
+		studio.recording = false;
+		studio.destroy();
+	});
+
+	test('tighten snaps the open clip onto the beat, as one undo', async () => {
+		const studio = await open();
+		const drums = studio.song.tracks[0];
+		drums.clips[0].notes = [{ step: 3, pitch: 0, length: 1, velocity: 0.9 }];
+		studio.select({ trackId: drums.id, clipId: drums.clips[0].id });
+		studio.editor.tighten(4);
+		expect(studio.song.tracks[0].clips[0].notes).toEqual([{ step: 4, pitch: 0, length: 1, velocity: 0.9 }]);
+		studio.undo();
+		expect(studio.song.tracks[0].clips[0].notes[0].step).toBe(3);
+		studio.destroy();
+	});
+
+	test('the loudness strip paints how hard each note hits, as one undo', async () => {
+		const studio = await open();
+		const drums = studio.song.tracks[0];
+		drums.clips[0].notes = [
+			{ step: 0, pitch: 0, length: 1, velocity: 0.9 },
+			{ step: 0, pitch: 3, length: 1, velocity: 0.9 },
+			{ step: 1, pitch: 3, length: 1, velocity: 0.9 },
+		];
+		studio.select({ trackId: drums.id, clipId: drums.clips[0].id });
+		const lane = studio.editor.lane.elem;
+		lane.setPointerCapture = () => {};
+		const width = studio.editor.stepWidth;
+		lane.dispatchEvent(new PointerEvent('pointerdown', { clientX: 2, clientY: 56 * 0.75, button: 0, bubbles: true }));
+		lane.dispatchEvent(new PointerEvent('pointermove', { clientX: width + 2, clientY: 56 * 0.75, bubbles: true }));
+		lane.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		expect(studio.song.tracks[0].clips[0].notes.map(({ velocity }) => velocity)).toEqual([0.25, 0.25, 0.25]);
+		studio.undo();
+		expect(studio.song.tracks[0].clips[0].notes.map(({ velocity }) => velocity)).toEqual([0.9, 0.9, 0.9]);
+		studio.destroy();
+	});
+
+	test('clips fade in, out, and crossfade into their neighbors, each one undo', async () => {
+		const studio = await open();
+		const keys = studio.song.tracks[2];
+		studio.change(() => keys.clips.push(createClip({ start: 0, length: 1, notes: [] }), createClip({ start: 1, length: 1, notes: [] })));
+		const [first, second] = keys.clips;
+		studio.select({ trackId: keys.id, clipId: first.id });
+		studio.fadeSelected('fadeIn');
+		expect(first.fadeIn).toBeCloseTo(studio.barSeconds);
+		studio.fadeSelected('fadeIn');
+		expect(first.fadeIn).toBe(0);
+		studio.crossfadeSelected();
+		expect([first.fadeOut, second.fadeIn]).toEqual([studio.barSeconds / 2, studio.barSeconds / 2]);
+		studio.undo();
+		const restored = studio.song.tracks[2].clips;
+		expect([restored[0].fadeOut, restored[1].fadeIn]).toEqual([undefined, undefined]);
+		studio.select({ trackId: keys.id, clipId: restored[1].id });
+		const depth = studio.history.undoStack.length;
+		studio.crossfadeSelected();
+		expect(studio.history.undoStack.length).toBe(depth);
+		studio.destroy();
+	});
+
+	test('the volume line adds, drags and removes points on a track', async () => {
+		const studio = await open();
+		const { arrangement } = studio;
+		const keys = studio.song.tracks[2];
+		arrangement.showLine(keys.id, 'volume');
+		const canvas = arrangement.canvas.elem;
+		canvas.setPointerCapture = () => {};
+		const top = 76 * 2;
+		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 104 * 2, clientY: top + 6, button: 0, bubbles: true }));
+		canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 104 * 3, clientY: top + 6 + (76 - 12) / 2, bubbles: true }));
+		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		expect(studio.song.tracks[2].automation.volume).toEqual([{ step: 48, value: 0.5 }]);
+		canvas.dispatchEvent(new MouseEvent('dblclick', { clientX: 104 * 3, clientY: top + 6 + (76 - 12) / 2, bubbles: true }));
+		expect(studio.song.tracks[2].automation.volume).toEqual([]);
+		studio.undo();
+		studio.undo();
+		expect(studio.song.tracks[2].automation).toBeUndefined();
+		studio.destroy();
+	});
+
+	test('a pan line is drawn on its own, beside the volume line', async () => {
+		const studio = await open();
+		const { arrangement } = studio;
+		const keys = studio.song.tracks[2];
+		arrangement.showLine(keys.id, 'pan');
+		const canvas = arrangement.canvas.elem;
+		canvas.setPointerCapture = () => {};
+		canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, clientY: 76 * 2 + 6, button: 0, bubbles: true }));
+		canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		expect(studio.song.tracks[2].automation).toEqual({ pan: [{ step: 0, value: 1 }] });
+		arrangement.showLine(keys.id, null);
+		expect(arrangement.automating.size).toBe(0);
+		studio.destroy();
+	});
+
+	test('moving a control while recording writes it into the line, as one undo for the take', async () => {
+		const studio = await open();
+		const keys = studio.song.tracks[2];
+		const volumeBefore = keys.volume;
+		expect(studio.writeLine(keys, 'volume', 0.4)).toBe(false);
+
+		studio.recording = true;
+		studio.engine.playing = true;
+		studio.engine.currentStep = () => 8;
+		studio.writeLine(keys, 'volume', 0.4);
+		studio.engine.currentStep = () => 12;
+		studio.writeLine(keys, 'volume', 0.9);
+		studio.writeLine(keys, 'pan', 0.25);
+		expect(keys.automation.volume).toEqual([
+			{ step: 8, value: 0.4 },
+			{ step: 12, value: 0.9 },
+		]);
+		expect(keys.automation.pan).toEqual([{ step: 12, value: 0.25 }]);
+		expect(keys.volume).toBe(volumeBefore);
+		expect(studio.arrangement.automating.get(keys.id)).toBe('pan');
+
+		studio.engine.playing = false;
+		studio.recording = false;
+		studio.undo();
+		expect(studio.song.tracks[2].automation).toBeUndefined();
+		studio.destroy();
+	});
+
+	test('the tuner names the guitar string it hears and says when it is in tune', async () => {
+		const studio = await open();
+		const context = studio.engine.context;
+		context.sampleRate = 44100;
+		studio.openInput = async () => {};
+		studio.engine.input = { channels: 2, source: { disconnect() {} }, splitter: { connect() {}, disconnect() {} } };
+		const make = context.createAnalyser.bind(context);
+		context.createAnalyser = () => {
+			const analyser = make();
+			analyser.getFloatTimeDomainData = data => data.forEach((_, index) => (data[index] = 0.5 * Math.sin((2 * Math.PI * 110 * index) / 44100)));
+			return analyser;
+		};
+		await tunerDialog(studio);
+		await new Promise(resolve => setTimeout(resolve, 150));
+		const dialog = document.querySelector('dialog');
+		expect(dialog.querySelector('.note').textContent).toBe('A2');
+		expect(dialog.querySelector('.words').textContent).toBe('In tune!');
+		[...dialog.querySelectorAll('button')].find(button => button.textContent.trim() === 'Close').click();
+		studio.destroy();
+	});
+
+	test('a save that finds the song changed elsewhere asks before overwriting', async () => {
+		const studio = await open();
+		studio.record._v = 3;
+		const sent = [];
+		global.fetch = async (url, options = {}) => {
+			if (options.method === 'PATCH') {
+				sent.push(JSON.parse(options.body));
+				if (sent.length === 1) return Response.json({ error: 'Changed', _conflict: true, current: { ...record, _v: 4, song: { ...record.song, bpm: 140 } } }, { status: 409 });
+				return Response.json({ ...record, _v: 5 });
+			}
+			return Response.json({});
+		};
+		studio.change(song => (song.bpm = 90));
+		await studio.flush();
+		expect(sent[0]._v).toBe(3);
+		expect(studio.conflict._v).toBe(4);
+		await studio.flush();
+		expect(sent).toHaveLength(1);
+		studio.adopt(studio.conflict);
+		expect(studio.song.bpm).toBe(140);
+		expect(studio.record._v).toBe(4);
+		studio.undo();
+		expect(studio.song.bpm).toBe(90);
+		studio.destroy();
+	});
+});

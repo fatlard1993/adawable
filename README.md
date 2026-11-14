@@ -1,0 +1,76 @@
+# adawable
+
+A little studio for making songs together: tracks of drums, synths and microphone takes, laid out bar by bar, built on [@vanilla-bean/components](https://github.com/fatlard1993/vanilla-bean-components) and Web Audio. The built-in drums and synths are synthesized in the browser, so there are no samples to download; anything recorded (a voice, a guitar, the dog) can become an instrument too.
+
+## Running it
+
+```sh
+bun install
+bun run dev      # http://localhost:8036, rebuilds as you edit
+bun run start    # production
+```
+
+Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings in `~/.adawable/audio/`, and the phones' certificate in `~/.adawable/certificate/`.
+
+- `--data <folder>` moves all of that, `--port` changes the port (8036), and `--securePort` the secure one phones open (8037; 0 turns it off).
+- The server only answers to its own names: `localhost`, the machine's hostname (and `.local`), and its home-network addresses. Reaching it by another name (say a `studio.home` your router hands out) needs `--allowHost studio.home`. This stops a web page from pointing a name of its own at the studio.
+
+## Making a song
+
+- **Tracks**: "Add track" for drums, a synth, or a microphone. Each track has its instrument, volume, mute (M) and solo (S); the track name opens its settings: color, pan, reverb and echo. Right-click a track (or hold it on a tablet) to duplicate or delete it.
+- **Clips**: tap an empty spot on a drum or synth lane to make a clip, drag it to move it, drag its right edge to make it longer, Alt-drag to copy. Drag a clip's left edge to trim its start. Right-click (or hold) to split it at a bar, duplicate, fade or delete it; deleting offers Undo.
+- **Recordings up close**: select a recording and its whole take opens below, zoomable (buttons, or Ctrl+scroll) down to single milliseconds. Drag the white edges to cut where it starts and stops, the corner squares to fade in and out, and the sound itself to slide it against the beat; Shift snaps to beats. Takes from a stacked loop are picked here too.
+- **Notes**: a selected clip opens below. Drums are a grid of squares to tap; synths are a piano roll that only shows the notes in the song's scale, so everything sounds good together. Pick "Every note" for a full piano.
+- **Fades**: right-click any clip, drums and synths too, to fade it in or out over a bar, or crossfade it into the clip right after: a recording keeps sounding past its end while it fades as the next fades in, so the two blend with no dip. The 🌊 button fades the whole song in at the start and out at the end, shown as ramps on the ruler, and the WAV export includes it.
+- **Lines**: the 📈 button on a track picks a line to draw across the whole song right on its lane (volume, left/right, reverb or echo, each its own color): click to add a point, drag to move it, double-click to remove it. A guitar can swell into the chorus, the drums drop out for a bridge, a voice drift across the room or an echo bloom at the end of a line; they play live and in the WAV. Lines can be recorded too: while the studio records, moving a track's volume slider (or pan, reverb and echo in its settings) writes the moves into its lines, shown as they're drawn; a later pass replaces only what it touches. The volume line is the fader itself.
+- **Loudness**: the strip under the note grid shows how hard each note hits. Drag a bar up for louder, down for softer, or sweep across to paint accents and crescendos; softer notes look fainter in the grid.
+- **Tighten**: notes played live already land on the nearest sixteenth; the Tighten button in the note editor snaps a clip's notes further, to eighths or to beats, merging hits that land together.
+- **Beat dice**: the Roll button in the note editor makes up a new part for the clip: a groove on drums, roots and fifths on a bass, chords on a pad or organ, a melody on anything else, always in the song's key. Undo brings the old notes back. "Roll a whole song" (in the Add track menu, or ticked when starting a new song) builds intro, verses, choruses and an outro with drums, bass, chords and a melody; sections that come back repeat their parts, and microphone tracks are kept.
+- **Playing live**: the home row (A S D F G H J K) plays the selected track, Z and X change octave. With a scale picked, every key is in tune.
+- **Recording**: select a track and press record (Ctrl+R). On a drum or synth track, the keys you play are written into clips; on a microphone track it records your voice from the start of the bar. Turn on the count-in (the hourglass) for four clicks and a big 4-3-2-1 before it starts, so everyone comes in together.
+- **Loop recording**: with the loop on, a recording starts at the loop and keeps going round. "Loop: stack takes" makes each pass of a mic recording its own take, picked afterward in the takes panel (it switches while playing). "Loop: re-record" keeps only the latest pass, and on drum and synth tracks the first note of each pass clears what the loop held.
+- **Loop**: drag across the bar numbers to set the yellow loop, and the loop button turns it on and off. Tap the bar numbers to move the playhead.
+- **Sections**: the strip above the bar numbers names the parts of the song. Right-click it (or hold) to start a section (Verse, Chorus, Bridge), rename, loop or remove one, or rearrange the song by it: duplicate a section (a third chorus), move it earlier or later, or delete it with its music, and every track's clips, lines and lyrics come along; click a section to jump there, double-click to loop it. Rolled songs come labeled.
+- **Zoom**: the magnifying glasses by Add track (or Ctrl+scroll) zoom the timeline from a whole song at a glance to wide bars for close work.
+- **Karaoke**: the microphone button opens a sing-along screen. Write the lyrics, press Tap timing and tap (or press Enter) as each line starts while the song plays; after that the words sweep along in time, with the beat bouncing below. Record straight from it: with no microphone track armed, it makes a Singing track to record onto. "Phone or tablet" shows a QR code to scan (and the address, for a TV browser) on the same Wi-Fi: that screen shows the words full size and follows along whenever the studio plays the song, count-in and all. "Sing on this phone" turns the phone into a microphone: it asks who's singing, then Record my voice plays the song from the computer (count-in and all) while the phone records, and the take lands on that singer's own track, lined up with the song (nudge it in the waveform editor if it's a hair off). The phone only says the take is in once the studio confirms it; if the studio doesn't answer, it keeps the take and offers to send it again, and if the song never starts it stops recording and says why. Phones only lend their microphone to a secure page, so the server also runs one on port 8037 with a certificate of its own, made with openssl; the first visit shows a privacy warning to tap past. The Pads button there opens eight big pads that play any of the song's drum or synth tracks live through the studio (the kit and its sound pads on drums, eight notes up the song's scale on synths), recorded into the song when the studio is recording; several phones can jam at once. It has Play, Stop, Back to start and Record buttons too, so a singer can start their own take; the studio computer does the playing and recording, and needs to have been tapped once since it opened the song (browsers wait for a tap before making sound).
+- **Undo**: Ctrl+Z and Ctrl+Shift+Z, for everything.
+- **Saving**: changes save as you go, and again whenever the page is hidden; a save that fails tries again. If the same song is open on two screens and both change it, the studio asks which version to keep instead of overwriting either. The download button saves a WAV to listen to anywhere, or a song file (`.adawable`: the music, every recording and take, and the lyrics in one file) to open on another computer with "Open a song file" on the song list.
+
+## Covers
+
+Every song can have a cover: the palette button in the studio, or right-click a song card, opens a drawing board with crayons, brush sizes, backgrounds and stickers to stamp, with undo. The cover shows on the song list and in the corner of the karaoke screen, the TV one too. It's saved as strokes, so it stays small and sharp at any size. Kid mode keeps covers on.
+
+## Albums
+
+"New album" on the song list starts one; albums sit on a shelf above the songs. An album has its own drawn cover and a track list: add songs, move them up and down, take them off. Play album plays every song start to finish, one after another, like a record. Deleting a song takes it off any album; deleting an album leaves its songs alone. The phone button on the album gives a QR code for a phone or tablet (or a TV): it shows each song's cover and lyrics karaoke-style under "Album · Song" as the album plays, with Previous, Play/Stop and Next buttons to run the concert from the couch.
+
+## Field recorder
+
+For sounds from anywhere: a dog's bark, a goat, a bucket drum out in the yard. The paw button in the studio opens the Sounds library with a QR code; scan it with a phone, say who's recording and what it is, and press Record. Each recording is saved on the phone first (in its browser storage) and sends itself to the studio whenever the Wi-Fi can carry it, retrying as the phone wanders back into range; one that already arrived is never sent twice. Keep the page open while out of range (a self-signed secure page can't reopen without the network); anything recorded stays on the phone either way and sends the next time it's open on Wi-Fi. In the studio, every sound in the library can be heard and dropped into the song at the playhead, or played as an instrument: "Play on keys" makes a track that plays it up and down the scale (its own pitch on C), any synth track can pick it from the instrument list, and a drum track's settings can swap any drum for it (the bark on the snare). Quiet at the start of a recording is skipped, so pads land on the beat.
+
+## Kid mode
+
+The little person button (top of the song list or the studio) turns on kid mode on that computer: bigger buttons, drums and synths only, no settings, gear or file menus, and nothing that can be deleted for good (no deleting songs or tracks; everything else has undo, though leaving kid mode reloads the page and starts the undo history fresh). Leaving it takes a grown-up holding the lock button for two seconds.
+
+## Effects
+
+Every track's settings have an amp: presets (Clean, Crunch, Rock, Fuzz, Dreamy, Megaphone) and knobs for drive, bass, middle, treble and chorus. Microphone tracks also get a voice (Auto-tune to the song's key and scale, Chipmunk, Monster, Robot). The tuner (guitar button in the top bar, or Tune up in a mic track's settings) listens to any channel of the interface: a big note and needle, guitar, bass, ukulele or violin strings with the one being tuned lit up, plain advice (loosen a little, tighten a little), and each string's note to play and tune by ear. Effects play live through the headphones button and in playback, never baked into the recording, so they can change any time; the WAV export includes them.
+
+## Your gear
+
+The plug button opens the gear settings, kept per computer. MIDI and the audio input need Chrome or Edge, opened at `localhost` or the secure address (browsers only allow them on a secure page). Browsers may report fewer channels than an interface has; the meters show what actually arrives.
+
+- **Audio interface** (anything over USB): pick it as the input, and the meters show every channel it sends. Each microphone track picks its input (`In 1`, `In 1+2` for stereo), has a record dot to arm it, and headphones to hear it live through its effects. Arm several tracks and one press of record captures them all at once, lossless, lined up to the beat. If takes land late, raise the recording offset. Pick the interface as the output too, if the browser offers it.
+- **MIDI in** (a Novation Circuit's pads, any keyboard): plays and records the selected track. Drum tracks understand the Circuit's drum notes and General MIDI kits.
+- **MIDI out**: set a track's instrument to "MIDI out (Circuit)" and its notes play on the gear instead (channel in its settings: the Circuit listens on 1 and 2 for its synths and 10 for drums). Turn on the clock and the Circuit follows the tempo and starts and stops with the song. Its sound comes back through a microphone track, so record it to put it in the exported WAV.
+
+## Code
+
+- `client/engine/`: the sound and the song, plain functions and data, tested without a browser. `music.js` (scales, pitches), `song.js` (the song model: clips, sections, splits, trims, crossfades, rolled songs), `arrange.js` (moving sections with everything in them), `schedule.js` (what plays at each step), `instruments.js` (synthesized drums and synths, and recordings played as instruments), `Graph.js` (the mixer, wired through only the effects a track uses), `Engine.js` (live playback, MIDI out and clock, interface inputs, count-in), `automation.js`, `fades.js`, `songFade.js`, `takes.js`, `effects.js` (amp, tuner), `voice.js` (auto-tune and the other voices, as an AudioWorklet), `capture.js` (lossless recording), `midi.js`, `keyboard.js`, `dice.js`, `lyrics.js`, `quantize.js`, `songFile.js`, `render.js` and `wav.js` (export), `history.js` (undo).
+- `client/Studio/`: the editor. `Studio` (the view: song state, undo, redraws), with its jobs in modules it takes on: `studioRecording`, `studioScreens` (phones and tablets), `studioSounds`, `studioGear`, `studioKeyboard`, `studioSaving`, `studioEdits`. Then `Arrangement` (track headers and the timeline), `NoteEditor` (drum grid and piano roll), `AudioEditor` (a recording up close), `Transport` (the top bar), `sections.js`, `exporting.js`, `choices.js` (instrument and input lists), `Karaoke`, `TrackHeader`, `TrackSettings`, `GearDialog` and `Gear`, `SoundLibrary`, `TunerDialog`.
+- `client/live/`: what the studio and album pages share with phones and tablets: `ScreenLink` (the room a phone joins), `phone.js` (QR codes and addresses), `KaraokeScreen`.
+- Phone and tablet pages: `KaraokeView` (words, remote, phone mic), `PadsView`, `Field` (field recorder with on-phone storage). Also `SongList`, `Album`, `Cover`, `kidMode.js`.
+- `client/testing/`: the stand-ins tests use for Web Audio and the page.
+- `server/`: songs, albums and sounds through the app kit's `createStore`/`crudRoutes` (songs are versioned, so two screens can't silently overwrite each other), `audio.js` (recordings as files), `live.js` (a room per song or album that passes each screen's messages to the others, and the addresses phones open), `certificate.js` (the secure port's own certificate), `hosts.js` (answering only to this machine's names).
+
+The tests use stand-ins for audio, sockets and the page, so they prove the logic, not the sound: nothing here has been checked against a real browser's audio, a real phone, or real MIDI gear.
