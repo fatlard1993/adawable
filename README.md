@@ -15,7 +15,7 @@ Built with [Bun](https://bun.sh), Web Audio and Web MIDI, on [@vanilla-bean/comp
 - **Record**: from an audio interface, several mics at once, lossless and lined up to the beat, with a count-in, auto-tune and other voices, amp effects, and a tuner.
 - **Sing and play together**: karaoke with lyrics that sweep in time; phones and tablets join by QR code to show the words, sing into their own mic, play drum pads, or record sounds out in the yard (kept on the phone until the Wi-Fi comes back).
 - **Share and keep**: export a WAV, save a song with its recordings as one file, draw covers, collect songs into albums and play them through; back everything up in one file, with a backup saved by itself every night.
-- **Kid mode**: big buttons, the grown-up menus hidden, and nothing deleted for good.
+- **Kid mode**: big buttons, the grown-up menus hidden, nothing deleted for good, and a song builder that walks a kid through making a whole song one part at a time.
 - **Gear**: MIDI keyboards and pads (a Novation Circuit plays, records and follows the tempo), MIDI out to hardware synths.
 
 <p>
@@ -93,6 +93,8 @@ For sounds from anywhere: a dog's bark, a goat, a bucket drum out in the yard. T
 ## Kid mode
 
 The little person button (top of the song list or the studio) turns on kid mode on that computer: bigger buttons, drums and synths only, no settings, gear or file menus, and nothing that can be deleted for good (no deleting songs or tracks; everything else has undo, though leaving kid mode reloads the page and starts the undo history fresh). Leaving it takes a grown-up holding the lock button for two seconds.
+
+In kid mode, New song asks what kind of song to make: a dance party, a rock band, a sleepy lullaby, something spooky or something silly. Each sets the speed, the mood and the instruments, and marks out an intro, two verses, two choruses and an outro. A panel above the timeline then walks through the big parts in order: the beat, the bass, the chords, the verse tune, the chorus tune, and singing. Each part is made over a looping verse (or chorus): roll one with Surprise me, tap the squares, or press Play along and play it in. Moving on copies it into every section it belongs in. Any part can be skipped, Back goes to the one before, and undo works as everywhere else. At the end there's the whole song to play through and a cover to draw. The walk is saved with the song, so it picks up where you left off.
 
 ## Effects
 

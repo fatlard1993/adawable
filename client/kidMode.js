@@ -32,6 +32,7 @@ export const kidModeButton = ({ beforeReload } = {}) => {
 		return new Button({
 			icon: 'child-reaching',
 			variant: 'flat',
+			'aria-label': 'Kid mode',
 			tooltip: { textContent: 'Kid mode: big buttons, nothing to break', position: 'bottom' },
 			onPointerPress: () => setKidMode(true, beforeReload),
 		});

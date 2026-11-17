@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { FakeAudioContext } from '../testing/fakeAudio';
 import { silentCanvas, waitFor } from '../testing/helpers';
+import { guidedSong } from '../engine/guide';
 import { createClip, createSong, findClip } from '../engine/song';
 
 import { arrangeSection, loopSection, removeSection } from './sections';
@@ -382,6 +383,37 @@ describe('Studio', () => {
 			.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		expect(header.menu.isOpen).toBeFalsy();
 		localStorage.removeItem('adawable.kidMode');
+		studio.destroy();
+	});
+
+	test('a guided song walks part by part, copying each one through the song', async () => {
+		record.song = guidedSong('dance');
+		const studio = await open();
+		expect(studio.guide.elem.textContent).toContain('The beat');
+		expect(studio.song.loop).toMatchObject({ on: true, start: 2, end: 6 });
+		expect(studio.editor.elem.style.display).toBe('');
+		await studio.guide.playAlong();
+		expect(studio.recording).toBe(true);
+		expect(studio.take.startStep).toBe(32);
+		studio.engine.stop();
+		expect(studio.recording).toBe(false);
+		studio.guide.roll();
+		studio.guide.sync();
+		expect(studio.song.tracks[0].clips[0].notes.length).toBeGreaterThan(0);
+		studio.guide.go(1);
+		studio.guide.sync();
+		expect(studio.song.tracks[0].clips.map(({ start }) => start).toSorted((a, b) => a - b)).toEqual([2, 6, 10, 14]);
+		expect(studio.guide.elem.textContent).toContain('The bass');
+		studio.undo();
+		studio.guide.sync();
+		expect(studio.guide.elem.textContent).toContain('The beat');
+		studio.guide.go(6);
+		studio.guide.sync();
+		expect(studio.guide.elem.textContent).toContain('Your song is done');
+		expect(studio.song.loop.on).toBe(false);
+		studio.guide.finish();
+		expect(studio.song.guide).toBeUndefined();
+		expect(studio.guide).toBeNull();
 		studio.destroy();
 	});
 

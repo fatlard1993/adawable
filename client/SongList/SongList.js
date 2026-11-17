@@ -30,6 +30,7 @@ import {
 	uploadAudio,
 } from '../api';
 import { remapRecordings, unpackSong } from '../engine/songFile';
+import { SONG_TYPES, guidedSong } from '../engine/guide';
 import { applyRolledSong, createSong as starterSong } from '../engine/song';
 import { isKidMode, kidModeButton } from '../kidMode';
 import coverEditor from '../Cover/CoverEditor';
@@ -116,6 +117,65 @@ const newSongDialog = () =>
 		},
 	});
 
+const TypeGrid = styled(
+	Component,
+	({ fontSize, space }) => `
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		gap: ${space.md};
+		min-width: min(560px, 86vw);
+
+		& button.song-type {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: ${space.xs};
+			padding: ${space.lg} ${space.md};
+			font-size: ${fontSize.lg};
+			white-space: normal;
+			text-align: center;
+		}
+
+		& button .emoji {
+			font-size: 2.6em;
+			line-height: 1;
+		}
+	`,
+);
+
+/** Kid mode's new song: pick what kind, and the studio walks you through making each part of it */
+const songTypeDialog = () => {
+	const dialog = new Dialog({
+		header: 'What kind of song?',
+		size: 'fit',
+		body: new TypeGrid({
+			append: Object.entries(SONG_TYPES).map(
+				([id, { emoji, label }]) =>
+					new Button({
+						addClass: 'song-type',
+						append: [new Component({ tag: 'span', addClass: 'emoji', textContent: emoji }), label],
+						onPointerPress: async () => {
+							const name = funNames[Math.floor(Math.random() * funNames.length)];
+							const result = await createSong({ body: { name, song: guidedSong(id), updated: Date.now() } });
+							if (result.status !== 'success') {
+								new Notify({ intent: 'danger', content: `Couldn't make the song: ${failureReason(result)}` });
+								return;
+							}
+							dialog.close();
+							window.location.hash = `#${paths.song(result.body.id)}`;
+						},
+					}),
+			),
+		}),
+		buttons: ['Not now'],
+		onButtonPress: ({ closeDialog }) => closeDialog(),
+	});
+	return dialog;
+};
+
+const startSong = () => (isKidMode() ? songTypeDialog() : newSongDialog());
+
 /** Brings in a song saved on another computer: its recordings stored here first, then the song pointing at them */
 export const importSongFile = async file => {
 	try {
@@ -194,7 +254,7 @@ export default class SongList extends View {
 					variant: 'flat',
 					onPointerPress: () => this.newAlbum(),
 				}),
-				new Button({ icon: 'plus', textContent: 'New song', onPointerPress: newSongDialog }),
+				new Button({ icon: 'plus', textContent: 'New song', onPointerPress: startSong }),
 			],
 			appendTo: this,
 		});
@@ -232,7 +292,7 @@ export default class SongList extends View {
 					icon: 'music',
 					title: 'No songs yet',
 					message: 'Start one and there will be a beat waiting for you.',
-					action: { textContent: 'Make a song', onPointerPress: newSongDialog },
+					action: { textContent: 'Make a song', onPointerPress: startSong },
 				}),
 			);
 			return;
