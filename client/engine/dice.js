@@ -41,6 +41,11 @@ const ROLES = { bass: 'bass', wobble: 'bass', pad: 'chords', organ: 'chords' };
 
 export const roleOf = instrument => ROLES[instrument] || 'melody';
 
+export const ROLE_FOR_PART = { bass: 'bass', chords: 'chords', melody: 'melody' };
+
+/** What a track plays: its part in a guided song, or else what its instrument is best at */
+export const roleOfTrack = track => ROLE_FOR_PART[track.part] || roleOf(track.instrument);
+
 const scaleNotes = (key, scale, low, high) => {
 	const pitches = [];
 	for (let pitch = low; pitch <= high; pitch++)
@@ -118,8 +123,6 @@ const SONG_TRACKS = [
 	{ part: 'chords', kind: 'synth', name: 'Chords', instruments: ['pad', 'organ', 'keys'] },
 	{ part: 'melody', kind: 'synth', name: 'Melody', instruments: ['lead', 'pluck', 'bell', 'chip'] },
 ];
-
-const ROLE_FOR_PART = { bass: 'bass', chords: 'chords', melody: 'melody' };
 
 /**
  * A whole song sketch: a part rolled for each kind of section, the same part again wherever that section comes back,

@@ -1,4 +1,5 @@
-import { rollDrums, rollMelody } from './dice';
+import { ROLE_FOR_PART, rollDrums, rollMelody } from './dice';
+import { scalePitches } from './music';
 import { createClip, createTrack, sectionColor, sectionSpans, TRACK_COLORS, trimNotes, uid } from './song';
 
 /** The kinds of song a kid can pick to start from: each sets the speed, the mood and the instruments */
@@ -71,7 +72,7 @@ export const GUIDE_STEPS = [
 		part: 'drums',
 		emoji: '🥁',
 		title: 'The beat',
-		tell: 'Every song needs a beat. Roll one, or tap the squares to make your own.',
+		tell: 'Every song needs a beat. Roll one, tap the squares, or press Play along and bang on the pads.',
 		home: 'Verse',
 		spread: ['Verse', 'Chorus'],
 	},
@@ -122,8 +123,6 @@ export const GUIDE_STEPS = [
 	},
 ];
 
-export const ROLE_OF_PART = { bass: 'bass', chords: 'chords', melody: 'melody' };
-
 /** A new song ready for the walk: its sections marked and an empty track for each part */
 export const guidedSong = typeId => {
 	const type = SONG_TYPES[typeId] || SONG_TYPES.dance;
@@ -133,21 +132,23 @@ export const guidedSong = typeId => {
 		start += bars;
 		return section;
 	});
-	return {
+	const song = {
 		bpm: type.bpm,
 		bars: start,
 		key: type.key,
 		scale: type.scale,
-		loop: { on: true, start: 2, end: 6 },
+		loop: { on: false, start: 0, end: 4 },
 		metronome: false,
 		countIn: true,
-		loopRecord: 'replace',
+		loopRecord: 'stack',
 		sections,
 		tracks: PARTS.map(({ part, kind, name, color }) =>
 			createTrack({ part, kind, name, color, instrument: type.sounds[part] }),
 		),
 		guide: { type: typeId in SONG_TYPES ? typeId : 'dance', step: 0 },
 	};
+	readyStep(song, GUIDE_STEPS[0]);
+	return song;
 };
 
 export const guideStep = song => (song.guide ? GUIDE_STEPS[song.guide.step] || null : null);
@@ -155,17 +156,36 @@ export const guideStep = song => (song.guide ? GUIDE_STEPS[song.guide.step] || n
 export const partTrack = (song, part) => song.tracks.find(track => track.part === part);
 
 /** Where a step is made: the first section with its home's name */
-export const homeSpan = (song, step) => sectionSpans(song).find(section => section.name === step.home) || null;
+export const homeSpan = (song, step) =>
+	(step.home && sectionSpans(song).find(section => section.name === step.home)) || null;
 
-/** Sets the song up to make a step's part: the loop over its home, and an empty clip there to fill */
+const overlaps = (clip, start, end) => clip.start < end && clip.start + clip.length > start;
+
+/** The clip a step's part lives in: the one over its home section, even if it was dragged a little */
+export const homeClip = (song, step) => {
+	const span = homeSpan(song, step);
+	const track = partTrack(song, step.part);
+	if (!span || !track) return null;
+	const here = track.clips.filter(clip => overlaps(clip, span.start, span.end));
+	return here.find(clip => clip.start === span.start) || here[0] || null;
+};
+
+/** Whether the song is already set up to make a step's part, so setting it up again would change nothing */
+export const stepReady = (song, step) => {
+	const span = homeSpan(song, step);
+	return Boolean(
+		span && homeClip(song, step) && song.loop.on && song.loop.start === span.start && song.loop.end === span.end,
+	);
+};
+
+/** Sets the song up to make a step's part: the loop over its home, and a clip there to fill */
 export const readyStep = (song, step) => {
 	const span = homeSpan(song, step);
 	const track = partTrack(song, step.part);
 	if (!span || !track) return {};
 	song.loop = { on: true, start: span.start, end: span.end };
-	let clip = track.clips.find(each => each.start === span.start);
+	let clip = homeClip(song, step);
 	if (!clip) {
-		track.clips = track.clips.filter(each => each.start + each.length <= span.start || each.start >= span.end);
 		clip = createClip({ start: span.start, length: span.end - span.start });
 		track.clips.push(clip);
 	}
@@ -177,33 +197,55 @@ export const rollPart = (song, step, random = Math.random) => {
 	const span = homeSpan(song, step);
 	const bars = span ? span.end - span.start : 4;
 	if (step.part === 'drums') return rollDrums(bars, random);
-	return rollMelody({ bars, key: song.key, scale: song.scale, role: ROLE_OF_PART[step.part], random });
+	return rollMelody({ bars, key: song.key, scale: song.scale, role: ROLE_FOR_PART[step.part], random });
 };
 
-/** Copies the part made over the home section to every other section the step plays in */
+/** What the part made over the home section is, to tell whether it changed since it was last copied */
+export const partPrint = (song, step) => {
+	const span = homeSpan(song, step);
+	const clip = homeClip(song, step);
+	return clip ? JSON.stringify([clip.start - span.start, clip.length, clip.notes]) : '';
+};
+
+/**
+ * Copies the part made over the home section to every other section the step plays in, at the same place within
+ * each, cut to fit. Answers false when there was nothing to copy.
+ */
 export const spreadPart = (song, step) => {
 	const span = homeSpan(song, step);
 	const track = partTrack(song, step.part);
-	const made = span && track?.clips.find(clip => clip.start === span.start);
-	if (!made) return false;
+	const made = homeClip(song, step);
+	if (!made?.notes.length) return false;
+	const offset = made.start - span.start;
 	for (const target of sectionSpans(song)) {
 		if (target.start === span.start || !step.spread.includes(target.name)) continue;
-		track.clips = track.clips.filter(clip => clip.start + clip.length <= target.start || clip.start >= target.end);
-		const length = Math.min(made.length, target.end - target.start);
-		track.clips.push(trimNotes(createClip({ start: target.start, length, notes: structuredClone(made.notes) })));
+		track.clips = track.clips.filter(clip => clip === made || !overlaps(clip, target.start, target.end));
+		const start = target.start + offset;
+		const length = Math.min(made.length, target.end - start);
+		if (length < 1 || overlaps(made, start, start + length)) continue;
+		track.clips.push(trimNotes(createClip({ start, length, notes: structuredClone(made.notes) })));
 	}
 	return true;
+};
+
+/** Takes away a step's clip when nothing was put in it, so a skipped part leaves no silent block behind */
+export const dropEmptyPart = (song, step) => {
+	const track = partTrack(song, step.part);
+	const clip = homeClip(song, step);
+	if (track && clip && !clip.notes.length) track.clips = track.clips.filter(each => each !== clip);
 };
 
 /** Whether a step's part has anything in it yet: notes over its home, or a recording for the singing */
 export const madeStep = (song, step) => {
 	if (step.part === 'singing') return Boolean(partTrack(song, 'singing')?.clips.length);
-	return hasNotes(song, step);
+	return Boolean(homeClip(song, step)?.notes.length);
 };
 
-export const hasNotes = (song, step) => {
-	const span = homeSpan(song, step);
-	const track = partTrack(song, step.part);
-	const clip = span && track?.clips.find(each => each.start === span.start);
-	return Boolean(clip?.notes.length);
+/** The notes a part's pads play: the drum kit's eight voices, or eight notes of the scale where that part sits */
+export const padPitches = (song, part) => {
+	if (part === 'drums') return [0, 1, 2, 3, 4, 5, 6, 7];
+	const low = { bass: 40, chords: 55 }[part] ?? 60;
+	return scalePitches(song.key, song.scale, low, low + 24)
+		.toReversed()
+		.slice(0, 8);
 };

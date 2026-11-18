@@ -1,6 +1,12 @@
 module.exports = {
 	skipWords: [
 		'adawable',
+		'passcode',
+		'loopback',
+		'subnet',
+		'srgb',
+		'inputmode',
+		'ffff',
 		'dino',
 		'enqueue',
 		'uint',

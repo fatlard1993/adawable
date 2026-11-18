@@ -1,5 +1,5 @@
 import { Notify } from '@vanilla-bean/components';
-import { downloadAudio } from '../api';
+import { downloadAudio, isRecordingId } from '../api';
 import { STEPS_PER_BAR } from '../engine/music';
 import { looping } from '../engine/schedule';
 import { createClip, createTrack, findTrack, fits, songEnd } from '../engine/song';
@@ -95,7 +95,7 @@ export default {
 	async addPhoneTake({ id, singer, zeroOffset, duration, firstStep }) {
 		const answer = error => this.screens?.send({ type: 'take-received', id, ...(error && { error }) });
 		const name = `🎤 ${String(singer || 'Phone').slice(0, 40)}`;
-		if (typeof id !== 'string' || !/^[a-z0-9]+$/.test(id)) return answer('That take had no recording with it');
+		if (!isRecordingId(id)) return answer('That take had no recording with it');
 		if (this.song.tracks.some(track => track.clips.some(clip => clip.audio?.id === id))) return answer();
 
 		const placed = placeTake({ zeroOffset, duration, firstStep, barSeconds: this.barSeconds });

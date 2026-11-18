@@ -6,9 +6,9 @@ export const subjectNames = addresses =>
 	['DNS:localhost', 'IP:127.0.0.1', ...addresses.map(address => `IP:${address}`)].join(',');
 
 /**
- * A certificate of its own, so phones can open a secure page here and use their microphones. It's made once with
- * openssl, and again only when this machine turns up at an address it doesn't cover yet (keeping the old ones). Browsers warn about it the first time: it vouches
- * for itself, not through anyone they know.
+ * A certificate of its own, so phones can open a secure page here and use their microphones. It's made with openssl
+ * when there is none, and again only when this machine turns up at an address it doesn't cover yet (keeping the old
+ * ones). Browsers warn about it the first time: it vouches for itself, not through anyone they know.
  */
 export const ensureCertificate = (folder, addresses) => {
 	mkdirSync(folder, { recursive: true });

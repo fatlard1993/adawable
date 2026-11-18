@@ -20,7 +20,11 @@ export const uploadAudio = async blob => {
 	return (await response.json()).id;
 };
 
+/** The shape the server gives recording ids; anything else in a song didn't come from it */
+export const isRecordingId = id => typeof id === 'string' && /^[a-z0-9]+$/.test(id);
+
 export const downloadAudio = async id => {
+	if (!isRecordingId(id)) throw new Error('A recording in this song has a broken name');
 	const response = await fetch(`/api/audio/${id}`);
 	if (!response.ok) throw new Error(`A recording is missing (${response.status})`);
 	return response.arrayBuffer();

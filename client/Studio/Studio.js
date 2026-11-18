@@ -116,7 +116,7 @@ export default class Studio extends View {
 		this.audioEditor = new AudioEditor({ studio: this, style: { display: 'none' } });
 		this.status = new Status();
 		this.countIn = new CountIn({ 'aria-live': 'assertive' });
-		this.guide = this.song.guide ? new Guide({ studio: this }) : null;
+		this.guide = new Guide({ studio: this });
 		this.body.options.content = [
 			this.transport,
 			this.guide,
@@ -125,7 +125,7 @@ export default class Studio extends View {
 			this.audioEditor,
 			this.status,
 			this.countIn,
-		].filter(Boolean);
+		];
 
 		this.engine.addEventListener('play', () => {
 			this.transport.sync();
@@ -144,7 +144,7 @@ export default class Studio extends View {
 		this.wireSaving();
 		this.connectScreens();
 		this.frame();
-		if (this.guide) this.guide.enter();
+		if (this.song.guide) this.guide.enter();
 		else this.select({ trackId: this.song.tracks[0]?.id });
 		this.loadRecordings();
 		this.loadSounds();
@@ -167,7 +167,8 @@ export default class Studio extends View {
 
 	/**
 	 * After any change: the sound follows at once; the screen catches up on the next frame, so a drag that changes
-	 * things sixty times a second redraws once a frame rather than once a change. A change of tracks redraws now.
+	 * things sixty times a second redraws once a frame rather than once a change. `structure` redraws the track
+	 * headers and timeline now, for changes to what tracks or sections there are.
 	 */
 	changed({ structure = false } = {}) {
 		this.engine.setSong(this.song);
@@ -275,7 +276,7 @@ export default class Studio extends View {
 		this.transport.showPosition(step);
 		this.showCountIn(this.engine.countInBeat());
 		this.karaoke?.update(step);
-		this.guide?.sync();
+		this.guide.sync();
 		this.shareState();
 		if (this.songChanged && performance.now() - (this.screens?.sharedAt || 0) > 50) {
 			this.songChanged = false;
@@ -294,11 +295,6 @@ export default class Studio extends View {
 		this.shownBeat = beat;
 		this.countIn.elem.classList.toggle('showing', beat !== null);
 		this.countIn.elem.textContent = beat ?? '';
-	}
-
-	closeGuide() {
-		this.guide?.destroy();
-		this.guide = null;
 	}
 
 	openKaraoke() {

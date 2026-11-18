@@ -254,9 +254,9 @@ export default class Graph {
 	}
 }
 
-/** How loud a node is right now, 0 to 1 */
 const meterBuffers = new WeakMap();
 
+/** How loud a node is right now, 0 to 1 */
 export const level = analyser => {
 	let data = meterBuffers.get(analyser);
 	if (!data || data.length !== analyser.fftSize)

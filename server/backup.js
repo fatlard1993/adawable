@@ -11,7 +11,7 @@ import {
 } from 'fs';
 import path from 'path';
 
-import { normalizeFields, validateFields } from '@vanilla-bean/components/app';
+import { isSafeKey, normalizeFields, validateFields } from '@vanilla-bean/components/app';
 
 const MAGIC = 'ADAB';
 const VERSION = 1;
@@ -71,10 +71,19 @@ export const readBackup = buffer => {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	if (view.getUint32(4, true) > VERSION) throw refuse('That backup is from a newer adawable');
 	const length = view.getUint32(8, true);
-	const contents = JSON.parse(new TextDecoder().decode(bytes.subarray(12, 12 + length)));
+	let contents;
+	try {
+		contents = JSON.parse(new TextDecoder().decode(bytes.subarray(12, 12 + length)));
+	} catch {
+		throw refuse("That backup's list of songs can't be read");
+	}
+	const listed = value => value === undefined || (value && typeof value === 'object');
+	if (!contents || typeof contents !== 'object' || !COLLECTIONS.every(name => listed(contents[name])))
+		throw refuse("That backup's list of songs can't be read");
+	if (contents.files !== undefined && !Array.isArray(contents.files)) throw refuse("That backup's files can't be read");
 	const start = 12 + length;
 	for (const { offset, length: size } of contents.files || []) {
-		if (start + offset + size > bytes.length) throw refuse('That backup is cut short');
+		if (!(offset >= 0 && size >= 0) || start + offset + size > bytes.length) throw refuse('That backup is cut short');
 	}
 	return { contents, recording: ({ offset, length: size }) => bytes.subarray(start + offset, start + offset + size) };
 };
@@ -87,6 +96,24 @@ export const restoreBackup = async ({ db, audioFolder, buffer, fields }) => {
 	const { contents, recording } = readBackup(buffer);
 	const counts = { songs: 0, albums: 0, sounds: 0, recordings: 0, skipped: 0 };
 
+	const adding = [];
+	for (const name of COLLECTIONS) {
+		const known = normalizeFields(fields[name]);
+		for (const [id, record] of Object.entries(contents[name] || {})) {
+			if (!isSafeKey(id) || Object.hasOwn(db.data[name] || {}, id)) {
+				counts.skipped++;
+				continue;
+			}
+			let kept;
+			try {
+				kept = validateFields(known, record);
+			} catch (error) {
+				throw refuse(`Something in that backup can't be restored: ${error.message}`);
+			}
+			adding.push([name, id, { ...kept, id, ...(Number.isInteger(record._v) && { _v: record._v }) }]);
+		}
+	}
+
 	mkdirSync(audioFolder, { recursive: true });
 	for (const file of contents.files || []) {
 		const target = path.join(audioFolder, file.id);
@@ -98,18 +125,10 @@ export const restoreBackup = async ({ db, audioFolder, buffer, fields }) => {
 		counts.recordings++;
 	}
 
-	for (const name of COLLECTIONS) {
-		const known = normalizeFields(fields[name]);
+	for (const [name, id, record] of adding) {
 		db.data[name] ??= {};
-		for (const [id, record] of Object.entries(contents[name] || {})) {
-			if (Object.hasOwn(db.data[name], id) || id === '__proto__' || id === 'constructor') {
-				counts.skipped++;
-				continue;
-			}
-			const kept = validateFields(known, record);
-			db.data[name][id] = { ...kept, id, ...(Number.isInteger(record._v) && { _v: record._v }) };
-			counts[name]++;
-		}
+		db.data[name][id] = record;
+		counts[name]++;
 	}
 	await db.write();
 	return counts;
@@ -153,7 +172,7 @@ export const listBackups = folder => {
 export const nightlyStream = (folder, name) => {
 	const snapshotFile = name.replace(/\.adawable-backup$/, '.json');
 	if (!SNAPSHOT.test(snapshotFile) || !existsSync(path.join(folder, snapshotFile))) return null;
-	const { made, files, ...contents } = readSnapshot(folder, snapshotFile);
+	const { made, files, fingerprint: _, ...contents } = readSnapshot(folder, snapshotFile);
 	return streamBackup({ contents, made, ids: files, folder: path.join(folder, KEPT_RECORDINGS) });
 };
 
@@ -180,7 +199,14 @@ const fingerprint = ({ dbPath, audioFolder }) =>
  * it. A night with nothing new is skipped; past `keep` nights the oldest go, with recordings no remaining night uses.
  */
 export const nightlyBackups = ({ db, dbPath, audioFolder, folder, hour = 3, keep = 7, now = () => new Date() }) => {
-	let lastFingerprint = null;
+	const newestFingerprint = () => {
+		if (!existsSync(folder)) return null;
+		const newest = readdirSync(folder)
+			.filter(name => SNAPSHOT.test(name))
+			.sort()
+			.at(-1);
+		return newest ? readSnapshot(folder, newest).fingerprint : null;
+	};
 
 	const prune = () => {
 		const snapshots = readdirSync(folder)
@@ -198,14 +224,16 @@ export const nightlyBackups = ({ db, dbPath, audioFolder, folder, hour = 3, keep
 		const name = snapshotName(today);
 		if (today.getHours() < hour || existsSync(path.join(folder, name))) return null;
 		const current = fingerprint({ dbPath, audioFolder });
-		if (current === lastFingerprint && listBackups(folder).length) return null;
+		if (current === newestFingerprint()) return null;
 
 		const kept = path.join(folder, KEPT_RECORDINGS);
 		mkdirSync(kept, { recursive: true });
 		const files = recordingsIn(audioFolder);
 		for (const id of files) keepRecording(path.join(audioFolder, id), path.join(kept, id));
-		writeFileSync(path.join(folder, name), JSON.stringify({ made: today.getTime(), ...contentsOf(db), files }));
-		lastFingerprint = current;
+		writeFileSync(
+			path.join(folder, name),
+			JSON.stringify({ made: today.getTime(), fingerprint: current, ...contentsOf(db), files }),
+		);
 		prune();
 		return backupName(today);
 	};

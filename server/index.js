@@ -21,6 +21,7 @@ import { backupName, backupStream, listBackups, nightlyBackups, nightlyStream, r
 import { ensureCertificate } from './certificate';
 import { hostGuard } from './hosts';
 import live, { lanAddresses } from './live';
+import { loadPasscode, oneAddress, passcodeGate } from './passcode';
 
 handleExit();
 
@@ -44,6 +45,10 @@ const { options } = new Argi({
 			type: 'number',
 			defaultValue: 8037,
 			description: 'The secure port phones open, so they can use their microphones; 0 turns it off',
+		},
+		passcode: {
+			type: 'string',
+			description: 'The family passcode other devices give once (made up and kept in the data folder when not set)',
 		},
 	},
 });
@@ -153,12 +158,19 @@ const knownHost = hostGuard({
 		.filter(Boolean),
 });
 
+const passcode = loadPasscode(options.data, options.passcode);
+const gate = passcodeGate({ passcode, ownAddresses: lanAddresses });
+const canonical = oneAddress({ port: options.port, securePort: options.securePort, ownAddresses: lanAddresses });
+
 const app = {
+	hostname: '0.0.0.0',
 	maxRequestBodySize: 2 * 1024 * 1024 * 1024,
 	websocket: screens.websocket,
 	router: async (request, server) => {
 		if (!knownHost(request)) return new Response('This studio only answers to its own name', { status: 421 });
 		return (
+			canonical(request, server) ??
+			(await gate.route(request, server)) ??
 			(await songRoutes(request)) ??
 			(await albumRoutes(request)) ??
 			(await soundRoutes(request)) ??
@@ -183,5 +195,7 @@ if (options.securePort) {
 		console.error(`Phones can't use their microphones here: ${error.message}`);
 	}
 }
+
+console.log(`Family passcode for other devices: ${passcode}`);
 
 devConsole();

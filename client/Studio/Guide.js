@@ -1,17 +1,24 @@
-import { Button, Component, styled } from '@vanilla-bean/components';
+import { Button, Component, Notify, Select, styled } from '@vanilla-bean/components';
 
 import coverEditor from '../Cover/CoverEditor';
 import {
 	GUIDE_STEPS,
 	SONG_TYPES,
+	dropEmptyPart,
 	guideStep,
+	homeClip,
+	homeSpan,
 	madeStep,
+	padPitches,
+	partPrint,
 	partTrack,
 	readyStep,
 	rollPart,
 	spreadPart,
+	stepReady,
 } from '../engine/guide';
-import { STEPS_PER_BAR } from '../engine/music';
+import { DRUM_VOICES } from '../engine/instruments';
+import { NOTE_NAMES, STEPS_PER_BAR } from '../engine/music';
 import { createTrack } from '../engine/song';
 
 const Panel = styled(
@@ -22,6 +29,11 @@ const Panel = styled(
 		padding: ${space.md};
 		background: ${colors.alpha(colors.purple, 0.18)};
 		border-bottom: 1px solid ${colors.border};
+
+		& .face {
+			display: grid;
+			gap: ${space.sm};
+		}
 
 		& .steps {
 			display: flex;
@@ -47,9 +59,17 @@ const Panel = styled(
 			color: ${colors.green};
 		}
 
+		& .steps .count {
+			display: none;
+		}
+
 		@media (max-width: 600px) {
 			& .steps span:not(.now) {
 				display: none;
+			}
+
+			& .steps .count {
+				display: inline;
 			}
 		}
 
@@ -72,10 +92,43 @@ const Panel = styled(
 			display: flex;
 			gap: ${space.sm};
 			flex-wrap: wrap;
+			align-items: center;
+		}
+
+		& .actions select {
+			width: auto;
 		}
 
 		& .actions .next {
 			margin-left: auto;
+		}
+
+		& .pads {
+			display: grid;
+			grid-template-columns: repeat(8, 1fr);
+			gap: ${space.xs};
+		}
+
+		@media (max-width: 600px) {
+			& .pads {
+				grid-template-columns: repeat(4, 1fr);
+			}
+		}
+
+		& .pads button {
+			min-height: 3.6em;
+			border: none;
+			border-radius: 10px;
+			color: ${colors.white};
+			font-weight: bold;
+			font-size: ${fontSize.sm};
+			touch-action: none;
+			user-select: none;
+		}
+
+		& .pads button.held {
+			filter: brightness(1.6);
+			transform: scale(0.96);
 		}
 	`,
 );
@@ -92,11 +145,6 @@ const listenLabel = ({ stopping, step }) => {
 	return step ? 'Listen' : 'Play the whole song';
 };
 
-const nextLabel = ({ made, last }) => {
-	if (!made) return 'Skip';
-	return last ? 'Finish' : 'Sounds good, next!';
-};
-
 const singLabel = ({ recording, made }) => {
 	if (recording) return 'Stop singing';
 	return made ? 'Sing it again' : 'Sing';
@@ -111,6 +159,10 @@ export default class Guide extends Panel {
 
 	build() {
 		this.addClass('Guide');
+		this.faceBox = new Component({ addClass: 'face', appendTo: this });
+		this.padBox = new Component({ addClass: 'pads', appendTo: this });
+		this.held = new Set();
+		this.addCleanup('pads', () => this.releasePads());
 		this.shown = null;
 		this.sync();
 	}
@@ -123,12 +175,17 @@ export default class Guide extends Panel {
 		return this.studio.song;
 	}
 
-	/** Re-draws when the step changes from anywhere: a press here, an undo, the song arriving */
+	/** Re-draws when anything it shows changes, from anywhere: a press here, an undo, recording starting */
 	sync() {
-		const about = `${this.song.guide?.step}:${this.studio.recording}:${this.studio.engine.playing}:${this.made()}`;
-		if (about === this.shown) return;
-		this.shown = about;
-		this.options.content = this.song.guide ? this.face() : [];
+		const { guide } = this.song;
+		this.elem.style.display = guide ? '' : 'none';
+		const step = guideStep(this.song);
+		const about = `${guide?.step}:${this.studio.recording}:${this.studio.engine.playing}:${this.made()}:${this.song.loopRecord}:${Boolean(step && homeSpan(this.song, step))}`;
+		if (about !== this.shown) {
+			this.shown = about;
+			this.faceBox.options.content = guide ? this.face() : [];
+		}
+		this.syncPads(step);
 	}
 
 	made() {
@@ -136,30 +193,40 @@ export default class Guide extends Panel {
 		return Boolean(step) && madeStep(this.song, step);
 	}
 
-	/** Lines the song up for the step showing now and opens its part to tap notes into */
+	/** Lines the song up for the step showing now: the loop over its home, and its part open to tap notes into */
 	enter() {
 		const step = guideStep(this.song);
 		if (!step || step.part === 'singing') {
-			if (this.song.loop.on) this.studio.change(song => (song.loop = { ...song.loop, on: false }));
 			this.studio.engine.seek(0);
 			const singing = partTrack(this.song, 'singing');
 			this.studio.select({ trackId: singing?.id ?? this.song.tracks[0]?.id });
 			return;
 		}
-		let ready = {};
-		this.studio.change(song => (ready = readyStep(song, step)), { structure: true });
-		if (!ready.clip) return;
+		if (!stepReady(this.song, step)) this.studio.change(song => readyStep(song, step), { structure: true });
+		const track = partTrack(this.song, step.part);
+		const clip = homeClip(this.song, step);
+		if (!clip) return;
 		this.studio.engine.seek(this.song.loop.start * STEPS_PER_BAR);
-		this.studio.select({ trackId: ready.track.id, clipId: ready.clip.id });
+		this.studio.select({ trackId: track.id, clipId: clip.id });
 	}
 
+	/** Moves to another step as one change, so a single undo steps back */
 	go(index) {
 		this.studio.engine.stop();
-		const step = guideStep(this.song);
+		const leaving = guideStep(this.song);
 		this.studio.change(
 			song => {
-				if (step && index > song.guide.step) spreadPart(song, step);
+				if (leaving && index > song.guide.step) {
+					const print = partPrint(song, leaving);
+					const spread = song.guide.spread || {};
+					if (spread[leaving.id] !== print && spreadPart(song, leaving))
+						song.guide.spread = { ...spread, [leaving.id]: print };
+					dropEmptyPart(song, leaving);
+				}
 				song.guide = { ...song.guide, step: index };
+				const arriving = guideStep(song);
+				if (arriving?.home) readyStep(song, arriving);
+				else song.loop = { ...song.loop, on: false };
 			},
 			{ structure: true },
 		);
@@ -190,17 +257,25 @@ export default class Guide extends Panel {
 	playAlong() {
 		if (this.studio.recording) return this.studio.engine.stop();
 		const step = guideStep(this.song);
-		let ready = {};
-		this.studio.change(song => (ready = readyStep(song, step)));
-		if (!ready.track) return;
+		this.enter();
+		const track = partTrack(this.song, step.part);
+		if (!track || !homeSpan(this.song, step)) return;
 		this.studio.engine.stop();
 		this.studio.engine.seek(this.song.loop.start * STEPS_PER_BAR);
-		this.studio.select({ trackId: ready.track.id, clipId: ready.clip.id });
 		return this.studio.toggleRecord();
 	}
 
-	sing() {
+	async sing() {
 		if (this.studio.recording) return this.studio.engine.stop();
+		try {
+			await this.studio.openInput();
+		} catch {
+			new Notify({
+				intent: 'warning',
+				content: "The microphone isn't working. A grown-up can check it, or press Skip.",
+			});
+			return;
+		}
 		let singing = partTrack(this.song, 'singing');
 		if (!singing) {
 			singing = createTrack({
@@ -214,24 +289,64 @@ export default class Guide extends Panel {
 		this.studio.engine.stop();
 		this.studio.engine.seek(0);
 		this.studio.select({ trackId: singing.id });
-		return this.studio.toggleRecord();
+		return this.studio.toggleRecord({ replace: true });
 	}
 
 	listen() {
 		if (this.studio.engine.playing) return this.studio.engine.stop();
 		const step = guideStep(this.song);
-		this.studio.engine.play(step && step.part !== 'singing' ? this.song.loop.start * STEPS_PER_BAR : 0);
+		this.studio.engine.play(step?.home ? this.song.loop.start * STEPS_PER_BAR : 0);
 	}
 
 	finish() {
 		this.studio.engine.stop();
 		this.studio.change(song => delete song.guide, { structure: true });
-		this.studio.closeGuide();
+	}
+
+	/** Big pads to play the part on, for a tablet with no keyboard: the drums, or notes from the song's scale */
+	syncPads(step) {
+		const track = step?.home && partTrack(this.song, step.part);
+		const pitches = track ? padPitches(this.song, step.part) : [];
+		const about = track ? `${track.id}:${track.color}:${pitches}` : '';
+		if (about === this.padsAbout) return;
+		this.padsAbout = about;
+		this.releasePads();
+		this.padBox.elem.style.display = track ? '' : 'none';
+		this.padBox.options.content = pitches.map((pitch, index) => {
+			const key = `pad:${index}`;
+			const pad = new Component({
+				tag: 'button',
+				type: 'button',
+				textContent: step.part === 'drums' ? DRUM_VOICES[pitch] : NOTE_NAMES[pitch % 12],
+				style: { background: `color-mix(in srgb, ${track.color} ${55 + index * 5}%, black)` },
+			});
+			const press = event => {
+				event.preventDefault();
+				if (this.held.has(key)) return;
+				this.held.add(key);
+				pad.elem.classList.add('held');
+				this.studio.engine.resume();
+				this.studio.startNote(key, track, pitch);
+			};
+			const release = () => {
+				if (!this.held.delete(key)) return;
+				pad.elem.classList.remove('held');
+				this.studio.endNote(key);
+			};
+			pad.elem.addEventListener('pointerdown', press);
+			['pointerup', 'pointerleave', 'pointercancel'].forEach(type => pad.elem.addEventListener(type, release));
+			return pad;
+		});
+	}
+
+	releasePads() {
+		for (const key of this.held) this.studio.endNote(key);
+		this.held.clear();
 	}
 
 	face() {
 		const { guide } = this.song;
-		const type = SONG_TYPES[guide.type];
+		const type = SONG_TYPES[guide.type] || SONG_TYPES.dance;
 		const step = guideStep(this.song);
 		const playing = this.studio.engine.playing;
 		const recording = this.studio.recording;
@@ -250,6 +365,11 @@ export default class Guide extends Panel {
 						}),
 				),
 				new Component({ tag: 'span', addClass: step ? 'later' : 'now', textContent: '🎉 Done' }),
+				new Component({
+					tag: 'b',
+					addClass: 'count',
+					textContent: step ? `${guide.step + 1} of ${GUIDE_STEPS.length}` : '',
+				}),
 			],
 		});
 
@@ -303,14 +423,25 @@ export default class Guide extends Panel {
 			];
 		}
 
-		const last = guide.step === GUIDE_STEPS.length - 1;
 		const next = new Button({
 			icon: 'arrow-right',
 			addClass: 'next',
 			variant: made ? undefined : 'flat',
-			textContent: nextLabel({ made, last }),
+			textContent: made ? 'Sounds good, next!' : 'Skip',
 			onPointerPress: () => this.go(guide.step + 1),
 		});
+
+		if (step.home && !homeSpan(this.song, step)) {
+			return [
+				steps,
+				new Component({ addClass: 'title', textContent: `${step.emoji} ${step.title}` }),
+				new Component({
+					addClass: 'tell',
+					textContent: `This step is made over the ${step.home}, and the song doesn't have a section called that any more.`,
+				}),
+				new Component({ addClass: 'actions', append: [back, next].filter(Boolean) }),
+			];
+		}
 
 		const actions =
 			step.part === 'singing'
@@ -320,7 +451,7 @@ export default class Guide extends Panel {
 							textContent: singLabel({ recording, made }),
 							onPointerPress: () => this.sing(),
 						}),
-						made && listen,
+						listen,
 					]
 				: [
 						new Button({
@@ -334,9 +465,23 @@ export default class Guide extends Panel {
 							textContent: recording ? 'Stop' : 'Play along',
 							onPointerPress: () => this.playAlong(),
 						}),
+						new Select({
+							'aria-label': 'What playing along does to the notes already there',
+							options: [
+								{ value: 'stack', label: '➕ Add to it' },
+								{ value: 'replace', label: '🔁 Start over' },
+							],
+							value: this.song.loopRecord === 'replace' ? 'replace' : 'stack',
+							onChange: ({ value }) => this.studio.change(song => (song.loopRecord = value)),
+						}),
 						listen,
 						made &&
-							new Button({ icon: 'eraser', variant: 'flat', textContent: 'Clear', onPointerPress: () => this.clear() }),
+							new Button({
+								icon: 'eraser',
+								variant: 'flat',
+								textContent: 'Clear',
+								onPointerPress: () => this.clear(),
+							}),
 					];
 
 		return [

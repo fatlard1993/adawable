@@ -3,7 +3,7 @@ export const CLOCKS_PER_STEP = 6;
 
 export const DRUM_CHANNEL = 10;
 
-/** Notes the kit sends out on: the Circuit's four drums first, then General MIDI */
+/** The note each kit voice goes out as, by voice: the Circuit's own drum where it has one, General MIDI otherwise */
 export const DRUM_NOTES = [60, 62, 39, 64, 65, 45, 50, 56];
 
 const GM_DRUMS = {

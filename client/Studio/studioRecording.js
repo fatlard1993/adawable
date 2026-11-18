@@ -8,9 +8,13 @@ import { clipAt, createClip, createTrack, findTrack, fits } from '../engine/song
 import { lastFullTake, loopTakes } from '../engine/takes';
 import { encodeWav } from '../engine/wav';
 
+const clipsOutside = (clips, start, length) =>
+	clips.filter(clip => clip.start + clip.length <= start || clip.start >= start + length);
+
 /** Recording: takes from the interface, notes played live, control moves written into lines */
 export default {
-	async toggleRecord() {
+	/** Starts or stops recording. `replace` makes a take over the armed tracks' old takes rather than beside them */
+	async toggleRecord({ replace = false } = {}) {
 		if (this.recording) {
 			this.engine.stop();
 			return;
@@ -59,6 +63,7 @@ export default {
 			songAt: this.engine.startTime,
 			loop: looping(loop) ? { ...loop } : null,
 			mode: this.song.loopRecord || 'stack',
+			replace,
 			clearedPass: null,
 		};
 		this.transport.sync();
@@ -103,12 +108,13 @@ export default {
 				this.gear.settings.offsetMs / 1000,
 			loop: take.loop,
 			mode: take.mode,
+			replace: take.replace,
 		});
 	},
 
 	/**
-	 * Stores each recording and puts it in the song. One that fails to upload is kept in memory and offered again,
-	 * so a hiccup on the network never throws a take away.
+	 * Stores each recording and puts it in the song. One that fails to upload stays in this page's memory, offered
+	 * again from the warning, until the page closes.
 	 */
 	async saveTakes(recordings, where) {
 		const placed = [];
@@ -130,6 +136,7 @@ export default {
 				song => {
 					for (const { trackId, audio, passes, length } of placed) {
 						const original = findTrack(song, trackId);
+						if (original && where.replace) original.clips = clipsOutside(original.clips, where.start, length);
 						let track = original;
 						if (!track || !fits(track, where.start, length)) {
 							const count = song.tracks.filter(({ kind }) => kind === 'audio').length;
@@ -142,9 +149,7 @@ export default {
 							song.tracks.splice(original ? song.tracks.indexOf(original) + 1 : song.tracks.length, 0, track);
 						}
 						if (where.loop && where.mode === 'replace') {
-							track.clips = track.clips.filter(
-								clip => clip.start + clip.length <= where.start || clip.start >= where.start + length,
-							);
+							track.clips = clipsOutside(track.clips, where.start, length);
 						}
 						const clip = createClip({ start: where.start, length, audio, ...(passes && { takes: passes }) });
 						track.clips.push(clip);
@@ -158,7 +163,10 @@ export default {
 		if (failed.length) {
 			new Notify({
 				intent: 'danger',
-				content: `${failed.length === 1 ? 'A take' : `${failed.length} takes`} couldn't be saved to the computer yet. It's kept here until you try again.`,
+				content:
+					failed.length === 1
+						? "A take couldn't be saved to the computer yet. It's kept on this page until you try again."
+						: `${failed.length} takes couldn't be saved to the computer yet. They're kept on this page until you try again.`,
 				actions: [{ textContent: 'Try again', onPointerPress: () => this.saveTakes(failed, where) }],
 			});
 		}
@@ -258,7 +266,13 @@ export default {
 	/** Karaoke records a voice: when no microphone track is armed, it makes one to sing onto */
 	readySinging() {
 		if (this.song.tracks.some(track => track.kind === 'audio' && track.armed)) return;
-		const track = createTrack({ kind: 'audio', name: '🎤 Singing', input: { channel: 0, stereo: false }, armed: true });
+		const track = createTrack({
+			kind: 'audio',
+			part: 'singing',
+			name: '🎤 Singing',
+			input: { channel: 0, stereo: false },
+			armed: true,
+		});
 		this.change(song => song.tracks.push(track), { structure: true });
 	},
 };

@@ -1,6 +1,6 @@
 import { Button, Component, ContextMenu, Elem, Toolbar, styled, theme } from '@vanilla-bean/components';
 
-import { roleOf, rollDrums, rollMelody } from '../engine/dice';
+import { roleOfTrack, rollDrums, rollMelody } from '../engine/dice';
 import { DRUM_VOICES } from '../engine/instruments';
 import { quantizeNotes } from '../engine/quantize';
 import { STEPS_PER_BAR, isBlackKey, noteName, scalePitches } from '../engine/music';
@@ -325,7 +325,7 @@ export default class NoteEditor extends Component {
 		this.studio.change(() => {
 			clip.notes = this.drums
 				? rollDrums(clip.length)
-				: rollMelody({ bars: clip.length, key: song.key, scale: song.scale, role: roleOf(track.instrument) });
+				: rollMelody({ bars: clip.length, key: song.key, scale: song.scale, role: roleOfTrack(track) });
 		});
 		this.center();
 		if (!this.studio.engine.playing) this.studio.engine.play(clip.start * STEPS_PER_BAR);

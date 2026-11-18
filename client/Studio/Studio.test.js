@@ -386,34 +386,125 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
-	test('a guided song walks part by part, copying each one through the song', async () => {
+	test('a guided song walks part by part, one undo a step, copying each part through the song', async () => {
 		record.song = guidedSong('dance');
 		const studio = await open();
-		expect(studio.guide.elem.textContent).toContain('The beat');
+		const title = () => studio.guide.elem.querySelector('.title').textContent;
+		expect(studio.history.undoStack).toHaveLength(0);
+		expect(saved).toHaveLength(0);
+		expect(title()).toContain('The beat');
 		expect(studio.song.loop).toMatchObject({ on: true, start: 2, end: 6 });
 		expect(studio.editor.elem.style.display).toBe('');
+
 		await studio.guide.playAlong();
 		expect(studio.recording).toBe(true);
 		expect(studio.take.startStep).toBe(32);
 		studio.engine.stop();
-		expect(studio.recording).toBe(false);
+
 		studio.guide.roll();
-		studio.guide.sync();
-		expect(studio.song.tracks[0].clips[0].notes.length).toBeGreaterThan(0);
+		const rolled = studio.song.tracks[0].clips[0].notes.length;
+		expect(rolled).toBeGreaterThan(0);
+		const depth = studio.history.undoStack.length;
 		studio.guide.go(1);
 		studio.guide.sync();
+		expect(studio.history.undoStack).toHaveLength(depth + 1);
 		expect(studio.song.tracks[0].clips.map(({ start }) => start).toSorted((a, b) => a - b)).toEqual([2, 6, 10, 14]);
-		expect(studio.guide.elem.textContent).toContain('The bass');
+		expect(title()).toContain('The bass');
+		expect(studio.song.tracks[1].clips).toHaveLength(1);
+
 		studio.undo();
 		studio.guide.sync();
-		expect(studio.guide.elem.textContent).toContain('The beat');
+		expect(title()).toContain('The beat');
+		expect(studio.song.tracks[0].clips).toHaveLength(1);
+
+		studio.guide.go(1);
+		studio.guide.go(2);
+		studio.guide.sync();
+		expect(studio.song.tracks[1].clips).toHaveLength(0);
+		expect(studio.guide.elem.querySelector('.steps .skipped').textContent).toContain('The bass');
+
 		studio.guide.go(6);
 		studio.guide.sync();
-		expect(studio.guide.elem.textContent).toContain('Your song is done');
+		expect(title()).toContain('Your song is done');
 		expect(studio.song.loop.on).toBe(false);
 		studio.guide.finish();
+		studio.guide.sync();
 		expect(studio.song.guide).toBeUndefined();
-		expect(studio.guide).toBeNull();
+		expect(studio.guide.elem.style.display).toBe('none');
+		studio.undo();
+		studio.guide.sync();
+		expect(studio.guide.elem.style.display).toBe('');
+		expect(title()).toContain('Your song is done');
+		studio.destroy();
+	});
+
+	test("the guide's pads play the part and are recorded while playing along", async () => {
+		record.song = guidedSong('rock');
+		const studio = await open();
+		const pads = studio.guide.elem.querySelectorAll('.pads button');
+		expect(pads).toHaveLength(8);
+		expect(pads[0].textContent).toBe('Kick');
+		studio.song.countIn = false;
+		await studio.guide.playAlong();
+		studio.engine.context.currentTime = studio.engine.startTime + 0.01;
+		pads[1].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		pads[1].dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+		studio.engine.stop();
+		expect(studio.song.tracks[0].clips.flatMap(clip => clip.notes).some(note => note.pitch === 1)).toBe(true);
+		studio.destroy();
+	});
+
+	test('singing again in the guide replaces the take, and a broken mic adds nothing', async () => {
+		record.song = { ...guidedSong('lullaby'), guide: { type: 'lullaby', step: 5 } };
+		const studio = await open();
+		studio.openInput = async () => {
+			throw new Error('Permission denied');
+		};
+		const tracks = studio.song.tracks.length;
+		await studio.guide.sing();
+		expect(studio.song.tracks).toHaveLength(tracks);
+		expect(document.body.textContent).toContain("microphone isn't working");
+
+		studio.openInput = async () => {};
+		studio.toggleRecord = async () => {};
+		await studio.guide.sing();
+		const singing = studio.song.tracks.at(-1);
+		expect(singing.part).toBe('singing');
+		studio.engine.buffers = new Map();
+		const where = { start: 0, songAt: 0, latency: 0, loop: null, mode: 'stack', replace: true };
+		const buffer = { duration: 4, numberOfChannels: 1, getChannelData: () => new Float32Array(400) };
+		const take = id => ({ trackId: singing.id, id, buffer, startTime: 0 });
+		await studio.saveTakes([take('a1')], where);
+		await studio.saveTakes([take('a2')], where);
+		expect(studio.song.tracks).toHaveLength(tracks + 1);
+		expect(singing.clips.map(clip => clip.audio.id)).toEqual(['a2']);
+		studio.destroy();
+	});
+
+	test('a save on its way holds the next one back, so one screen never conflicts with itself', async () => {
+		const studio = await open();
+		let answer;
+		const sent = [];
+		global.fetch = async (url, options = {}) => {
+			if (options.method === 'PATCH') {
+				sent.push(JSON.parse(options.body)._v);
+				await new Promise(resolve => (answer = resolve));
+				const v = sent.length + 1;
+				return new Response(JSON.stringify({ ...record, _v: v }), { headers: { 'content-type': 'application/json' } });
+			}
+			return new Response(JSON.stringify(record), { headers: { 'content-type': 'application/json' } });
+		};
+		studio.record._v = 1;
+		const first = studio.flush();
+		await waitFor(() => sent.length === 1);
+		studio.change(song => (song.bpm = 123));
+		studio.flush();
+		expect(sent).toHaveLength(1);
+		answer();
+		await first;
+		await waitFor(() => sent.length === 2);
+		expect(sent).toEqual([1, 2]);
+		answer();
 		studio.destroy();
 	});
 

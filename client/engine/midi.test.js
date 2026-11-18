@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { FakeAudioContext } from '../testing/fakeAudio';
 import Engine from './Engine';
-import { CLOCKS_PER_STEP, noteOn, noteToVoice, parseMessage, songPosition } from './midi';
+import { CLOCKS_PER_STEP, DRUM_NOTES, noteOn, noteToVoice, parseMessage, songPosition } from './midi';
 import { createClip, createSong, createTrack } from './song';
 
 describe('midi messages', () => {
@@ -18,6 +18,10 @@ describe('midi messages', () => {
 		expect(noteToVoice(62)).toBe(1);
 		expect(noteToVoice(36)).toBe(0);
 		expect(noteToVoice(42)).toBe(3);
+	});
+
+	test('each kit voice goes out on a note that comes back as the same voice', () => {
+		DRUM_NOTES.forEach((note, voice) => expect(noteToVoice(note)).toBe(voice));
 	});
 
 	test('writes notes and song position', () => {

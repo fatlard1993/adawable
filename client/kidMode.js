@@ -18,7 +18,7 @@ const apply = on => {
 
 apply(isKidMode());
 
-/** Turns kid mode on or off on this computer; the page starts over so every screen picks it up */
+/** Turns kid mode on or off in this browser; the page starts over so every part of it picks it up */
 const setKidMode = async (on, beforeReload) => {
 	writeStorage(KEY, on);
 	apply(on);

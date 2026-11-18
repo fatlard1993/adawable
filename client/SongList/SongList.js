@@ -146,6 +146,7 @@ const TypeGrid = styled(
 
 /** Kid mode's new song: pick what kind, and the studio walks you through making each part of it */
 const songTypeDialog = () => {
+	let making = false;
 	const dialog = new Dialog({
 		header: 'What kind of song?',
 		size: 'fit',
@@ -156,9 +157,12 @@ const songTypeDialog = () => {
 						addClass: 'song-type',
 						append: [new Component({ tag: 'span', addClass: 'emoji', textContent: emoji }), label],
 						onPointerPress: async () => {
+							if (making) return;
+							making = true;
 							const name = funNames[Math.floor(Math.random() * funNames.length)];
 							const result = await createSong({ body: { name, song: guidedSong(id), updated: Date.now() } });
 							if (result.status !== 'success') {
+								making = false;
 								new Notify({ intent: 'danger', content: `Couldn't make the song: ${failureReason(result)}` });
 								return;
 							}

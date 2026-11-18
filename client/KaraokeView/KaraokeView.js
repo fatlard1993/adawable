@@ -223,7 +223,6 @@ export default class KaraokeView extends Room {
 	}
 
 	/** Record on this phone: the phone listens while the studio plays from the top of the bar, count-in and all */
-	/** Record on this phone: the phone listens while the studio plays from the top of the bar, count-in and all */
 	async recordOnPhone() {
 		if (this.mic.recording) {
 			if (this.anchor.playing || this.anchor.countInBeat !== null)

@@ -16,11 +16,29 @@ export default {
 	/**
 	 * Saves the song over the version this screen last saw. When another screen saved in between, nothing is
 	 * overwritten until someone picks which to keep; a save that fails for any other reason tries again shortly.
+	 * One save goes at a time: changes made while one is on its way go in the next, over the version it brings back.
 	 */
 	async flush({ force = false } = {}) {
 		clearTimeout(this.saveTimer);
 		this.saveTimer = null;
 		if (this.conflict && !force) return;
+		if (this.saving) {
+			this.saveAgain = true;
+			return;
+		}
+		this.saving = true;
+		try {
+			await this.sendSave(force);
+		} finally {
+			this.saving = false;
+			if (this.saveAgain) {
+				this.saveAgain = false;
+				this.flush();
+			}
+		}
+	},
+
+	async sendSave(force) {
 		const body = { song: this.song, updated: Date.now(), ...(!force && { _v: this.record._v }) };
 		const result = await updateSong(this.record.id, { body, onConflict: () => undefined });
 		if (result.conflict) return this.showConflict(result.conflict.current);
@@ -68,7 +86,7 @@ export default {
 	/** Saves when the page is hidden, and tries once more as it closes, so the last edits aren't lost */
 	wireSaving() {
 		const leaving = () => {
-			if (!this.saveTimer || this.conflict) return;
+			if ((!this.saveTimer && !this.saving) || this.conflict) return;
 			clearTimeout(this.saveTimer);
 			this.saveTimer = null;
 			const body = JSON.stringify({ song: this.song, updated: Date.now(), _v: this.record._v });

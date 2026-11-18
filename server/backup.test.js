@@ -58,6 +58,43 @@ describe('backups', () => {
 		expect(to.db.data.songs.s1.name).toBe('Already here');
 	});
 
+	test('a backup with one bad record restores nothing at all', async () => {
+		const from = studio();
+		from.db.data.songs.s1 = { id: 's1', name: 'Fine', song: {}, updated: 1 };
+		from.db.data.songs.s2 = { id: 's2', song: {}, updated: 2 };
+		await Bun.write(path.join(from.audioFolder, 'take1'), new Uint8Array([1]));
+		const backup = await read(backupStream(from));
+		const to = studio();
+		const failure = await restoreBackup({ ...to, buffer: backup, fields }).catch(error => error);
+		expect(failure.status).toBe(400);
+		expect(to.db.data.songs).toEqual({});
+		expect(to.db.writes).toBe(0);
+		expect(() => readFileSync(path.join(to.audioFolder, 'take1'))).toThrow();
+	});
+
+	test('records with ids the store could never open are skipped', async () => {
+		const from = studio();
+		from.db.data.songs.prototype = { id: 'prototype', name: 'Sneaky', song: {}, updated: 1 };
+		from.db.data.songs[''] = { id: '', name: 'Blank', song: {}, updated: 1 };
+		const to = studio();
+		const counts = await restoreBackup({ ...to, buffer: await read(backupStream(from)), fields });
+		expect(counts).toMatchObject({ songs: 0, skipped: 2 });
+	});
+
+	test('a backup whose list is not a list is refused as a bad file, not a crash', async () => {
+		const header = json => {
+			const text = new TextEncoder().encode(json);
+			const bytes = new Uint8Array(12 + text.length);
+			bytes.set(new TextEncoder().encode('ADAB'));
+			new DataView(bytes.buffer).setUint32(4, 1, true);
+			new DataView(bytes.buffer).setUint32(8, text.length, true);
+			bytes.set(text, 12);
+			return bytes;
+		};
+		for (const json of ['null', '{"files":{}}', '{"songs":3}', '{not json'])
+			expect(() => readBackup(header(json))).toThrow(expect.objectContaining({ status: 400 }));
+	});
+
 	test('refuses files that are not backups, or are cut short', async () => {
 		expect(() => readBackup(new TextEncoder().encode('hello there!').buffer)).toThrow("isn't an adawable backup");
 		const from = studio();
@@ -83,6 +120,9 @@ describe('backups', () => {
 
 		clock = new Date(2026, 10, 15, 4, 0);
 		expect(await nightly.run()).toBeNull();
+		const afterRestart = nightlyBackups({ ...live, dbPath, folder, hour: 3, keep: 2, now: () => clock });
+		afterRestart.stop();
+		expect(await afterRestart.run()).toBeNull();
 
 		writeFileSync(dbPath, '{"changed":true}');
 		clock = new Date(2026, 10, 16, 4, 0);
