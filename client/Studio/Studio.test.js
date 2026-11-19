@@ -451,6 +451,17 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
+	test("the guide marks the step it's on as the current step", async () => {
+		record.song = { ...guidedSong('rock'), guide: { type: 'rock', step: 2 } };
+		const studio = await open();
+		const current = [...studio.guide.elem.querySelectorAll('.steps [aria-current]')];
+		expect(current.map(each => [each.getAttribute('aria-current'), each.className.includes('now')])).toEqual([
+			['step', true],
+		]);
+		expect(current[0].textContent).toContain('chords');
+		studio.destroy();
+	});
+
 	test("the guide's pads play the part and are recorded while playing along", async () => {
 		record.song = guidedSong('rock');
 		const studio = await open();

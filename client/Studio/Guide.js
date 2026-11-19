@@ -361,10 +361,16 @@ export default class Guide extends Panel {
 						new Component({
 							tag: 'span',
 							addClass: progress(this.song, index),
+							'aria-current': progress(this.song, index) === 'now' ? 'step' : null,
 							textContent: `${progress(this.song, index) === 'done' ? '✓' : each.emoji} ${each.title}`,
 						}),
 				),
-				new Component({ tag: 'span', addClass: step ? 'later' : 'now', textContent: '🎉 Done' }),
+				new Component({
+					tag: 'span',
+					addClass: step ? 'later' : 'now',
+					'aria-current': step ? null : 'step',
+					textContent: '🎉 Done',
+				}),
 				new Component({
 					tag: 'b',
 					addClass: 'count',
