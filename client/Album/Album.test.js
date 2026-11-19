@@ -68,6 +68,19 @@ describe('albums', () => {
 		view.destroy();
 	});
 
+	test("an album whose songs didn't load says so, rather than that it has none", async () => {
+		global.fetch = async url => {
+			const path = String(url).replace(/^https?:\/\/[^/]+/, '');
+			if (path === '/api/albums/a') return json({ id: 'a', name: 'First Record', cover: null, songIds: ['s1'] });
+			return json({ error: 'The disk is asleep' }, 500);
+		};
+		const view = new Album({ id: 'a', appendTo: document.body });
+		await waitFor(() => document.body.textContent.includes("Couldn't load the album's songs"));
+		expect(document.body.textContent).toContain("Couldn't load the album's songs");
+		expect(document.body.textContent).not.toContain('No songs on it yet');
+		view.destroy();
+	});
+
 	test('the album tells the TV which song is playing, and the TV remote steps through it', async () => {
 		const view = new Album({ id: 'a', appendTo: document.body });
 		await waitFor(() => view.album);

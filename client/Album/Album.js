@@ -188,17 +188,18 @@ export default class Album extends View {
 
 	async load() {
 		const [album, songs] = await Promise.all([getAlbum(this.options.id), getSongs()]);
-		if (album.status === 'error') {
+		const failed = [album, songs].find(result => result.status === 'error');
+		if (failed) {
 			this.content.options.content = new EmptyState({
 				icon: 'triangle-exclamation',
-				title: "Couldn't open this album",
-				message: failureReason(album),
+				title: failed === album ? "Couldn't open this album" : "Couldn't load the album's songs",
+				message: failureReason(failed),
 				action: { textContent: 'Try again', onPointerPress: () => this.load() },
 			});
 			return;
 		}
 		this.album = album.body;
-		this.songs = new Map((songs.body || []).map(song => [song.id, song]));
+		this.songs = new Map(songs.body.map(song => [song.id, song]));
 		this.refresh();
 	}
 
