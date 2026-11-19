@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { createClip, createSong, createTrack } from '../engine/song';
 import { packSong } from '../engine/songFile';
 
+import { waitFor } from '../testing/helpers';
+
 import { importSongFile } from './SongList';
 
 let requests;
@@ -42,6 +44,21 @@ describe('opening a song file', () => {
 		expect(created.name).toBe('Road Trip');
 		expect(created.song.tracks.at(-1).clips[0].audio.id).toBe('stored1');
 		expect(window.location.hash).toBe('#/songs/new');
+	});
+});
+
+describe('the song list', () => {
+	test("albums that didn't load are reported, not just left off the shelf", async () => {
+		const { default: SongList } = await import('./SongList');
+		global.fetch = async url => {
+			if (String(url).endsWith('/api/albums')) return Response.json({ error: 'The disk is asleep' }, { status: 500 });
+			return Response.json([{ id: 's', name: 'Dino Stomp', song: {} }]);
+		};
+		const list = new SongList({ appendTo: document.body });
+		await waitFor(() => document.body.textContent.includes("Couldn't load your albums"));
+		expect(document.body.textContent).toContain("Couldn't load your albums");
+		expect(document.body.textContent).toContain('Dino Stomp');
+		list.destroy();
 	});
 });
 

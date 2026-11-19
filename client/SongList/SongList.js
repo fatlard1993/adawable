@@ -288,6 +288,9 @@ export default class SongList extends View {
 			return;
 		}
 
+		if (albums.status === 'error')
+			new Notify({ intent: 'danger', content: `Couldn't load your albums: ${failureReason(albums)}`, anchor: false });
+
 		const songs = result.body.sort((a, b) => (b.updated || 0) - (a.updated || 0));
 
 		if (!songs.length) {
