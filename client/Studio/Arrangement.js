@@ -1,6 +1,7 @@
 import {
 	Button,
 	Component,
+	Content,
 	ContextMenu,
 	Elem,
 	readStorage,
@@ -47,11 +48,9 @@ import { addSectionAt, arrangeSection, loopSection, removeSection, renameSection
 import TrackHeader from './TrackHeader';
 
 const Scroller = styled(
-	Component,
+	Content,
 	({ colors }) => `
-		flex: 1;
-		min-height: 0;
-		overflow: auto;
+		margin: 0;
 		background: ${colors.blackish()};
 
 		& > .grid {
@@ -136,7 +135,7 @@ export default class Arrangement extends Component {
 		this.automating = new Map();
 		this.barWidth = Math.max(MIN_BAR, Math.min(MAX_BAR, Number(readStorage(ZOOM_KEY, DEFAULT_BAR)) || DEFAULT_BAR));
 
-		this.scroller = new Scroller({ appendTo: this, style: { display: 'flex', flexDirection: 'column' } });
+		this.scroller = new Scroller({ appendTo: this, padding: 0, style: { display: 'flex', flexDirection: 'column' } });
 		const grid = new Component({ addClass: 'grid', appendTo: this.scroller });
 
 		const addMenu = new ContextMenu({
