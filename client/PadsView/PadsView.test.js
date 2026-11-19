@@ -50,4 +50,25 @@ describe('phone pads', () => {
 		]);
 		view.destroy();
 	});
+
+	test('a pad is a Button that plays while Space or Enter is held on it, ignoring the key repeating', () => {
+		const view = new PadsView({ id: 's', appendTo: document.body });
+		const sent = [];
+		view.socket = { send: message => sent.push(message), close() {} };
+		view.receive(song);
+		const pad = document.querySelectorAll('.pad')[2];
+		expect(pad.tagName).toBe('BUTTON');
+		const key = (type, repeat = false) =>
+			pad.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', repeat, bubbles: true, cancelable: true }));
+		key('keydown');
+		expect(pad.classList.contains('hit')).toBe(true);
+		key('keydown', true);
+		key('keyup');
+		expect(pad.classList.contains('hit')).toBe(false);
+		expect(sent.map(({ type, pitch, down }) => ({ type, pitch, down }))).toEqual([
+			{ type: 'pad', pitch: 2, down: true },
+			{ type: 'pad', pitch: 2, down: false },
+		]);
+		view.destroy();
+	});
 });

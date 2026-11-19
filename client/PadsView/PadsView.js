@@ -3,6 +3,7 @@ import { Button, Component, EmptyState, Link, Toolbar, View, connectSocket, styl
 import { DRUM_VOICES } from '../engine/instruments';
 import { keyToPitch } from '../engine/keyboard';
 import { noteName } from '../engine/music';
+import { heldByKeys } from '../heldByKeys';
 import { paths } from '../paths';
 
 const HOME_ROW = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k'];
@@ -48,7 +49,13 @@ const Room = styled(
 		}
 
 		& .pad {
+			border: none;
 			border-radius: 18px;
+			margin: 0;
+			line-height: normal;
+			text-align: start;
+			white-space: normal;
+			filter: none;
 			background: var(--pad);
 			opacity: 0.75;
 			display: flex;
@@ -188,33 +195,35 @@ export default class PadsView extends Room {
 			return;
 		}
 		this.grid.options.content = padsFor(track, this.song).map(({ pitch, label }) => {
-			const pad = new Component({ addClass: 'pad', textContent: label, role: 'button', 'aria-label': label });
+			const pad = new Button({ addClass: 'pad', textContent: label });
 			pad.elem.style.setProperty('--pad', track.color);
-			const down = event => {
-				event.preventDefault();
-				pad.elem.setPointerCapture?.(event.pointerId);
+			const start = (id, velocity) => {
 				pad.elem.classList.add('hit');
 				// eslint-disable-next-line compat/compat -- optional: phones without it just skip the buzz
 				navigator.vibrate?.(8);
-				this.held.set(event.pointerId, { pitch, pad });
-				this.send({
-					type: 'pad',
-					trackId: track.id,
-					pitch,
-					down: true,
-					player: this.player,
-					velocity: event.pressure > 0 && event.pressure !== 0.5 ? Math.max(0.3, event.pressure) : 0.9,
-				});
+				this.held.set(id, { pitch, pad });
+				this.send({ type: 'pad', trackId: track.id, pitch, down: true, player: this.player, velocity });
 			};
-			const up = event => {
-				const held = this.held.get(event.pointerId);
+			const end = id => {
+				const held = this.held.get(id);
 				if (!held) return;
-				this.held.delete(event.pointerId);
+				this.held.delete(id);
 				held.pad.elem.classList.remove('hit');
 				this.send({ type: 'pad', trackId: track.id, pitch: held.pitch, down: false, player: this.player });
 			};
-			pad.elem.addEventListener('pointerdown', down);
-			['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => pad.elem.addEventListener(type, up));
+			pad.elem.addEventListener('pointerdown', event => {
+				event.preventDefault();
+				pad.elem.setPointerCapture?.(event.pointerId);
+				start(event.pointerId, event.pressure > 0 && event.pressure !== 0.5 ? Math.max(0.3, event.pressure) : 0.9);
+			});
+			['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type =>
+				pad.elem.addEventListener(type, event => end(event.pointerId)),
+			);
+			heldByKeys(
+				pad,
+				() => start(`key:${pitch}`, 0.9),
+				() => end(`key:${pitch}`),
+			);
 			return pad;
 		});
 	}
