@@ -189,7 +189,7 @@ export default class TrackHeader extends Component {
 			],
 		});
 
-		element.elem.addEventListener('pointerdown', event => {
+		element.onPointerPress(event => {
 			if (event.target.closest('button, select, input')) return;
 			studio.select({
 				trackId: track.id,

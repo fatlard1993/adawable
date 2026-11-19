@@ -141,6 +141,19 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
+	test('a press on a track header selects it; a touch that starts a scroll, or a press on its controls, does not', async () => {
+		const studio = await open();
+		const second = studio.song.tracks[1];
+		const stripe = () => studio.arrangement.headerViews[1].elem.querySelector('.stripe');
+		stripe().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		expect(studio.selection.trackId).not.toBe(second.id);
+		studio.arrangement.headerViews[1].elem.querySelector('button').click();
+		expect(studio.selection.trackId).not.toBe(second.id);
+		stripe().click();
+		expect(studio.selection.trackId).toBe(second.id);
+		studio.destroy();
+	});
+
 	test("a track's dropdowns keep the track menu away", async () => {
 		const studio = await open();
 		const header = studio.arrangement.headerViews[0];
