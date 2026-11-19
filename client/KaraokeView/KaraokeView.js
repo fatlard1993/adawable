@@ -261,7 +261,11 @@ export default class KaraokeView extends Room {
 		const take = this.mic.stop();
 		this.release();
 		this.recordButton.options.pressed = false;
-		if (!take) return;
+		if (take) this.sendTake(take);
+	}
+
+	/** Uploads a take and hands it to the studio; a failed upload says so and offers to try again */
+	async sendTake(take) {
 		let id;
 		try {
 			id = await uploadAudio(encodeWav(take.buffer));
@@ -269,22 +273,10 @@ export default class KaraokeView extends Room {
 			new Notify({
 				intent: 'danger',
 				content: `Your take didn't reach the computer: ${error.message}`,
-				actions: [{ textContent: 'Try again', onPointerPress: () => this.retryUpload(take) }],
+				actions: [{ textContent: 'Try again', onPointerPress: () => this.sendTake(take) }],
 			});
 			return;
 		}
-		this.deliver({
-			type: 'phone-take',
-			id,
-			singer: this.singer,
-			zeroOffset: take.zeroOffset,
-			duration: take.buffer.duration,
-			firstStep: take.firstStep,
-		});
-	}
-
-	async retryUpload(take) {
-		const id = await uploadAudio(encodeWav(take.buffer));
 		this.deliver({
 			type: 'phone-take',
 			id,

@@ -117,4 +117,25 @@ describe('karaoke on another screen', () => {
 		});
 		view.destroy();
 	});
+
+	test('a take whose upload fails again on Try again says so again', async () => {
+		const view = new KaraokeView({ id: 's', appendTo: document.body });
+		await waitFor(() => view.screen);
+		global.fetch = async () => new Response('', { status: 507 });
+		const take = {
+			buffer: { duration: 1, length: 8, numberOfChannels: 1, sampleRate: 8, getChannelData: () => new Float32Array(8) },
+			zeroOffset: 0,
+			firstStep: 0,
+		};
+		const failures = () =>
+			[...document.querySelectorAll('.notify-actions')]
+				.map(actions => actions.parentElement)
+				.filter(toast => /didn't reach the computer: .*507/.test(toast.textContent));
+		await view.sendTake(take);
+		const [first] = failures();
+		[...first.querySelectorAll('button')].find(button => button.textContent === 'Try again').click();
+		await waitFor(() => failures().some(toast => toast !== first));
+		expect(failures().some(toast => toast !== first)).toBe(true);
+		view.destroy();
+	});
 });
