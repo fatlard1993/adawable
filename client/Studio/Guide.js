@@ -20,6 +20,7 @@ import {
 import { DRUM_VOICES } from '../engine/instruments';
 import { NOTE_NAMES, STEPS_PER_BAR } from '../engine/music';
 import { createTrack } from '../engine/song';
+import { heldByKeys } from '../heldByKeys';
 
 const Panel = styled(
 	Component,
@@ -333,6 +334,7 @@ export default class Guide extends Panel {
 			};
 			pad.elem.addEventListener('pointerdown', press);
 			['pointerup', 'pointerleave', 'pointercancel'].forEach(type => pad.elem.addEventListener(type, release));
+			heldByKeys(pad, press, release);
 			return pad;
 		});
 	}

@@ -454,6 +454,22 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
+	test("the guide's pads play while Space is held on them, as while a finger is", async () => {
+		record.song = guidedSong('rock');
+		const studio = await open();
+		const pad = studio.guide.elem.querySelectorAll('.pads button')[2];
+		const key = (type, repeat = false) =>
+			pad.dispatchEvent(new KeyboardEvent(type, { key: ' ', repeat, bubbles: true, cancelable: true }));
+		const playing = studio.engine.playing;
+		key('keydown');
+		expect(studio.heldNotes.has('pad:2')).toBe(true);
+		key('keydown', true);
+		expect(studio.engine.playing).toBe(playing);
+		key('keyup');
+		expect(studio.heldNotes.has('pad:2')).toBe(false);
+		studio.destroy();
+	});
+
 	test('singing again in the guide replaces the take, and a broken mic adds nothing', async () => {
 		record.song = { ...guidedSong('lullaby'), guide: { type: 'lullaby', step: 5 } };
 		const studio = await open();
