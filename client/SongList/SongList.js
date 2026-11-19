@@ -395,7 +395,13 @@ export default class SongList extends View {
 
 	/** Download a backup of everything now, restore one, or fetch one of the nightly backups */
 	async openBackups(anchor) {
-		const nightly = await listBackups();
+		let nightly;
+		try {
+			nightly = await listBackups();
+		} catch (error) {
+			new Notify({ intent: 'danger', content: `Couldn't list the backups: ${error.message}` });
+			return;
+		}
 		const megabytes = size => `${(size / 1024 / 1024).toFixed(size < 1024 * 1024 ? 2 : 1)} MB`;
 		const save = (href, name) => Object.assign(document.createElement('a'), { href, download: name }).click();
 		this.backupMenu.options.items = [

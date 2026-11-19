@@ -58,4 +58,17 @@ describe('backups from the song list', () => {
 		expect(document.body.textContent).toContain('Restored 2 songs, 1 sound, 3 recordings (1 already here)');
 		list.destroy();
 	});
+
+	test("a backup list that didn't load says so rather than showing none", async () => {
+		const { default: SongList } = await import('./SongList');
+		global.fetch = async url => {
+			if (String(url).endsWith('/api/backups')) return new Response('', { status: 503 });
+			return Response.json([]);
+		};
+		const list = new SongList({ appendTo: document.body });
+		await list.openBackups(list.elem);
+		expect(document.body.textContent).toContain("Couldn't list the backups: The studio said 503");
+		expect(document.body.textContent).not.toContain('No nightly backups yet');
+		list.destroy();
+	});
 });

@@ -46,7 +46,8 @@ export const deleteSound = (id, options) => sounds.delete(id, options);
 
 export const listBackups = async () => {
 	const response = await fetch('/api/backups');
-	return response.ok ? response.json() : [];
+	if (!response.ok) throw new Error(`The studio said ${response.status}`);
+	return response.json();
 };
 
 /** Restores a backup file; answers what it added and what was already here */
