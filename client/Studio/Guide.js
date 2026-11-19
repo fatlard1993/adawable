@@ -314,9 +314,7 @@ export default class Guide extends Panel {
 		this.padBox.elem.style.display = track ? '' : 'none';
 		this.padBox.options.content = pitches.map((pitch, index) => {
 			const key = `pad:${index}`;
-			const pad = new Component({
-				tag: 'button',
-				type: 'button',
+			const pad = new Button({
 				textContent: step.part === 'drums' ? DRUM_VOICES[pitch] : NOTE_NAMES[pitch % 12],
 				style: { background: `color-mix(in srgb, ${track.color} ${55 + index * 5}%, black)` },
 			});
