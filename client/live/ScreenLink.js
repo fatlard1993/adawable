@@ -50,7 +50,7 @@ export const soundReady = async (engine, link) => {
 	await engine.resume().catch(() => {});
 	if (engine.context.state === 'running') return true;
 	const text = 'Tap the computer once, then try again: browsers wait for a tap before playing sound';
-	new Notify({ intent: 'warning', content: text });
+	new Notify({ intent: 'warning', content: text, anchor: false });
 	link?.send({ type: 'notice', text });
 	return false;
 };

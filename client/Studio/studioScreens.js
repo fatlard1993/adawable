@@ -103,7 +103,7 @@ export default {
 		try {
 			await this.engine.loadAudio(id, await downloadAudio(id));
 		} catch (error) {
-			this.complain(`${name}'s take didn't arrive: ${error.message}`);
+			this.complain(`${name}'s take didn't arrive: ${error.message}`, 'danger', { anchor: false });
 			return answer("The studio couldn't open the recording");
 		}
 		const { start, trim, length } = placed;
@@ -122,6 +122,10 @@ export default {
 			{ structure: true },
 		);
 		answer();
-		new Notify({ intent: 'success', content: `${name}'s take is in! Nudge it in its waveform if it's a little off.` });
+		new Notify({
+			intent: 'success',
+			content: `${name}'s take is in! Nudge it in its waveform if it's a little off.`,
+			anchor: false,
+		});
 	},
 };

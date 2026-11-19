@@ -47,6 +47,7 @@ export default {
 				this.saveFailed = new Notify({
 					intent: 'danger',
 					content: `Couldn't save, trying again: ${failureReason(result)}`,
+					anchor: false,
 					onClose: () => (this.saveFailed = null),
 				});
 			this.saveTimer = setTimeout(() => this.flush(), SAVE_RETRY);
@@ -62,6 +63,7 @@ export default {
 		new Notify({
 			intent: 'warning',
 			content: 'This song was changed on another screen too. Which one should stay?',
+			anchor: false,
 			actions: [
 				{
 					textContent: 'Keep mine',

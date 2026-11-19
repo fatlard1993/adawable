@@ -138,4 +138,17 @@ describe('karaoke on another screen', () => {
 		expect(failures().some(toast => toast !== first)).toBe(true);
 		view.destroy();
 	});
+
+	test('what the studio says, which nothing here was pressed for, goes to the corner stack', async () => {
+		const view = new KaraokeView({ id: 's', appendTo: document.body });
+		await waitFor(() => view.screen);
+		view.recordButton.elem.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		view.receive({ type: 'notice', text: 'Tap the computer once' });
+		const toast = [...document.querySelectorAll('[popover]')].find(each =>
+			each.textContent.includes('Tap the computer'),
+		);
+		// A toast placed beside a control carries it as its anchor
+		expect(toast.hasAttribute('anchor')).toBe(false);
+		view.destroy();
+	});
 });

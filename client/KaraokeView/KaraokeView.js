@@ -299,6 +299,7 @@ export default class KaraokeView extends Room {
 					intent: 'danger',
 					content:
 						"The studio didn't answer, so your take isn't in the song yet. Open the song on the computer, then send it again.",
+					anchor: false,
 					actions: [{ textContent: 'Send again', onPointerPress: () => this.deliver(message) }],
 				});
 				return;
@@ -315,8 +316,8 @@ export default class KaraokeView extends Room {
 		if (!waiting) return;
 		clearTimeout(waiting.timer);
 		this.pending.delete(id);
-		if (error) new Notify({ intent: 'warning', content: `The studio couldn't use your take: ${error}` });
-		else new Notify({ intent: 'success', content: 'Your take is in the song!' });
+		if (error) new Notify({ intent: 'warning', content: `The studio couldn't use your take: ${error}`, anchor: false });
+		else new Notify({ intent: 'success', content: 'Your take is in the song!', anchor: false });
 	}
 
 	syncRemote() {
@@ -342,7 +343,7 @@ export default class KaraokeView extends Room {
 					this.finishPhoneTake();
 			}
 		}
-		if (message?.type === 'notice') new Notify({ intent: 'warning', content: message.text });
+		if (message?.type === 'notice') new Notify({ intent: 'warning', content: message.text, anchor: false });
 		if (message?.type === 'take-received') this.heardBack(message);
 		if (message?.type === 'song') {
 			this.anchor.bpm = message.bpm;

@@ -136,7 +136,7 @@ export default class Studio extends View {
 			if (!event.detail?.restart) this.onStop();
 		});
 		this.engine.addEventListener('trouble', ({ detail }) =>
-			this.complain(`Something in the song couldn't play: ${detail?.message || detail}`),
+			this.complain(`Something in the song couldn't play: ${detail?.message || detail}`, 'danger', { anchor: false }),
 		);
 		this.engine.addEventListener('seek', () => this.shareState(true));
 
@@ -317,8 +317,8 @@ export default class Studio extends View {
 		else this.engine.play();
 	}
 
-	complain(content, intent = 'danger') {
-		new Notify({ intent, content });
+	complain(content, intent = 'danger', options) {
+		new Notify({ intent, content, ...options });
 	}
 
 	exportSongFile() {
