@@ -1,4 +1,4 @@
-import { Button, Component, FormDialog, Input, styled } from '@vanilla-bean/components';
+import { Button, Component, Dialog, FormDialog, Input, styled } from '@vanilla-bean/components';
 
 import { lyricsText, parseLyrics } from '../engine/lyrics';
 import { STEPS_PER_BAR } from '../engine/music';
@@ -8,16 +8,48 @@ import { paths } from '../paths';
 import { KaraokeScreen } from '../live/KaraokeScreen';
 import { showOnScreen } from '../live/phone';
 
-const Overlay = styled(
-	Component,
+const Stage = styled(
+	Dialog,
 	({ colors, space }) => `
-		position: fixed;
-		inset: 0;
-		z-index: 20;
-		display: flex;
-		flex-direction: column;
-		background: radial-gradient(circle at 50% 30%, ${colors.alpha(colors.purple, 0.55)}, ${colors.blackish()} 70%);
-		color: ${colors.white};
+		/* Doubled, to outweigh the Dialog's own look */
+		&& {
+			inset: 0;
+			top: 0;
+			width: 100vw;
+			height: 100dvh;
+			max-width: none;
+			max-height: none;
+			margin: 0;
+			border: none;
+			border-radius: 0;
+			box-shadow: none;
+			transform: none;
+			background: radial-gradient(circle at 50% 30%, ${colors.alpha(colors.purple, 0.55)}, ${colors.blackish()} 70%);
+			color: ${colors.white};
+		}
+
+		&&,
+		&&[open] {
+			opacity: 1;
+			animation: none;
+		}
+
+		&&::backdrop {
+			background-color: transparent;
+			backdrop-filter: none;
+		}
+
+		&& > .header,
+		&& > .footer {
+			display: none;
+		}
+
+		&& > .content {
+			display: flex;
+			flex-direction: column;
+			padding: 0;
+			overflow: visible;
+		}
 
 		& .controls {
 			display: flex;
@@ -35,7 +67,12 @@ export default class Karaoke extends Component {
 
 	build() {
 		const studio = (this.studio = this.options.studio);
-		this.stage = new Overlay({ appendTo: this, role: 'dialog', 'aria-label': 'Karaoke' });
+		this.stage = new Stage({
+			appendTo: this,
+			addClass: 'karaoke-stage',
+			header: 'Karaoke',
+			onClose: () => studio.closeKaraoke(),
+		});
 
 		this.play = new Button({ icon: 'play', textContent: 'Sing', onPointerPress: () => this.togglePlay() });
 		this.record = new Button({
@@ -59,7 +96,7 @@ export default class Karaoke extends Component {
 		});
 		new Component({
 			addClass: 'controls',
-			appendTo: this.stage,
+			appendTo: this.stage.body,
 			append: [
 				this.play,
 				this.record,
@@ -86,7 +123,7 @@ export default class Karaoke extends Component {
 			],
 		});
 
-		this.screen = new KaraokeScreen({ appendTo: this.stage });
+		this.screen = new KaraokeScreen({ appendTo: this.stage.body });
 		this.refresh();
 		this.screen.setCover(this.song.cover);
 	}

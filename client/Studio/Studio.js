@@ -305,11 +305,12 @@ export default class Studio extends View {
 	}
 
 	closeKaraoke() {
-		if (!this.karaoke) return;
+		const { karaoke } = this;
+		if (!karaoke) return;
+		this.karaoke = null;
 		this.engine.stop();
 		this.engine.ignoreLoop = false;
-		this.karaoke.destroy();
-		this.karaoke = null;
+		karaoke.destroy();
 	}
 
 	togglePlay() {

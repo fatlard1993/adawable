@@ -1,7 +1,9 @@
 import { keyToPitch } from '../engine/keyboard';
 import { findTrack } from '../engine/song';
 
-const typing = event => event.target.closest?.('input, select, textarea, [contenteditable], dialog');
+/** Typing, or in a dialog with keys of its own: the karaoke stage is a dialog too, but its keys are the studio's */
+const typing = event =>
+	event.target.closest?.('input, select, textarea, [contenteditable], dialog:not(.karaoke-stage)');
 /** Keys a focused button or open menu answers itself: pressing, choosing, closing, moving between items */
 const NAVIGATION_KEYS = new Set([
 	' ',

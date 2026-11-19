@@ -283,6 +283,28 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
+	test("karaoke is a dialog: keys pressed on it are still the studio's, and closing it leaves karaoke", async () => {
+		const studio = await open();
+		studio.song.lyrics = [{ text: 'Dino stomp' }];
+		studio.openKaraoke();
+		const stage = studio.karaoke.stage;
+		await new Promise(resolve => setTimeout(resolve, 30));
+		expect(stage.elem.tagName).toBe('DIALOG');
+		expect(stage.isOpen).toBe(true);
+
+		studio.engine.play = async () => {};
+		studio.karaoke.toggleTiming();
+		studio.engine.playing = true;
+		studio.engine.currentStep = () => 33;
+		stage.elem.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+		expect(studio.song.lyrics[0].step).toBe(32);
+
+		studio.engine.playing = false;
+		stage.close();
+		expect(studio.karaoke).toBeNull();
+		studio.destroy();
+	});
+
 	test('the timeline zooms, and clips land where they are tapped at any zoom', async () => {
 		const studio = await open();
 		const { arrangement } = studio;
