@@ -91,6 +91,7 @@ export default {
 			this.saveTimer = null;
 			const body = JSON.stringify({ song: this.song, updated: Date.now(), _v: this.record._v });
 			if (body.length > KEEPALIVE_LIMIT) return;
+			// eslint-disable-next-line vbc/overlay.request-result -- sent as the page closes; nothing is left to show a failure on
 			fetch(`/api/songs/${this.record.id}`, {
 				method: 'PATCH',
 				keepalive: true,
