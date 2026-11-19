@@ -44,6 +44,11 @@ describe('letting a device in', () => {
 		expect(location.hash).toBe('#/songs/s1/karaoke');
 	});
 
+	const type = (field, text) => {
+		field.value = text;
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+	};
+
 	test('otherwise it asks, says when it is wrong, and goes once it is right', async () => {
 		studio({ locked: true });
 		let inside = false;
@@ -52,10 +57,10 @@ describe('letting a device in', () => {
 		expect(document.body.textContent).toContain('family passcode');
 		const field = document.querySelector('input');
 		const form = document.querySelector('form');
-		field.value = '000000';
+		type(field, '000000');
 		form.dispatchEvent(new Event('submit', { cancelable: true }));
 		await waitFor(() => document.body.textContent.includes("isn't the passcode"));
-		field.value = '135790';
+		type(field, '135790');
 		form.dispatchEvent(new Event('submit', { cancelable: true }));
 		await waitFor(() => inside);
 		expect(document.querySelector('form')).toBeNull();

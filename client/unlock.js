@@ -75,7 +75,7 @@ export const letIn = async () => {
 		});
 		form.elem.addEventListener('submit', async event => {
 			event.preventDefault();
-			const result = await unlock(field.elem.value);
+			const result = await unlock(field.options.value);
 			if (result.ok) {
 				screen.destroy();
 				resolve();
