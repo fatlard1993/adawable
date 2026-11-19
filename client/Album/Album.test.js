@@ -81,6 +81,31 @@ describe('albums', () => {
 		view.destroy();
 	});
 
+	test('a rename the studio refuses shows in the dialog, and the album keeps its name', async () => {
+		const view = new Album({ id: 'a', appendTo: document.body });
+		await waitFor(() => view.album);
+		const albumFetch = global.fetch;
+		global.fetch = async (url, options = {}) =>
+			options.method === 'PATCH' ? json({ error: 'The disk is full' }, 507) : albumFetch(url, options);
+		view.rename();
+		const field = document.querySelector('dialog input');
+		field.value = 'Second Record';
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+		field.dispatchEvent(new Event('change', { bubbles: true }));
+		[...document.querySelectorAll('dialog button')].find(button => button.textContent === 'Save').click();
+		await waitFor(() => document.querySelector('dialog .failure')?.textContent);
+		expect(document.querySelector('dialog .failure').textContent).toContain('The disk is full');
+		expect(document.body.textContent).not.toContain("Couldn't save the album");
+		expect(view.album.name).toBe('First Record');
+		expect(view.bar.options.heading).toBe('First Record');
+
+		global.fetch = albumFetch;
+		[...document.querySelectorAll('dialog button')].find(button => button.textContent === 'Save').click();
+		await waitFor(() => view.album.name === 'Second Record');
+		expect(view.bar.options.heading).toBe('Second Record');
+		view.destroy();
+	});
+
 	test('the album tells the TV which song is playing, and the TV remote steps through it', async () => {
 		const view = new Album({ id: 'a', appendTo: document.body });
 		await waitFor(() => view.album);

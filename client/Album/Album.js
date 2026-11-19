@@ -212,6 +212,16 @@ export default class Album extends View {
 		return result;
 	}
 
+	/** A dialog's save: the album changes once the studio has it, and a failure shows in the dialog that asked */
+	async saveFromDialog(changes) {
+		const result = await updateAlbum(this.album.id, { body: { ...changes, updated: Date.now() } });
+		if (result.status === 'success') {
+			Object.assign(this.album, changes);
+			this.refresh();
+		}
+		return result;
+	}
+
 	refresh() {
 		if (!this.album) return;
 		const { album, player } = this;
@@ -370,7 +380,7 @@ export default class Album extends View {
 		coverEditor({
 			cover: this.album.cover,
 			title: `A cover for ${this.album.name}`,
-			onSave: cover => this.save({ cover }),
+			onSave: cover => this.saveFromDialog({ cover }),
 		});
 	}
 
@@ -379,7 +389,7 @@ export default class Album extends View {
 			header: 'Rename album',
 			inputs: [{ key: 'name', label: 'Album name', validate: name => (name.trim() ? null : 'Give it a name') }],
 			data: { name: this.album.name },
-			onSave: ({ name }) => this.save({ name: name.trim() }),
+			onSave: ({ name }) => this.saveFromDialog({ name: name.trim() }),
 		});
 	}
 
