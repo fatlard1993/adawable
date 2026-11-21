@@ -2,7 +2,10 @@ import { ROLE_FOR_PART, rollDrums, rollMelody } from './dice';
 import { scalePitches } from './music';
 import { createClip, createTrack, sectionColor, sectionSpans, TRACK_COLORS, trimNotes, uid } from './song';
 
-/** The kinds of song to pick from in arcade mode: each sets the speed, the mood and the instruments */
+/**
+ * The kinds of song to pick from in arcade mode: each sets the speed, the mood and the instruments, and offers words to
+ * make its kit and its sounds from. A song keeps the id it started from, so renaming one strands those songs' walks.
+ */
 export const SONG_TYPES = {
 	dance: {
 		label: 'Dance party',
@@ -11,6 +14,8 @@ export const SONG_TYPES = {
 		key: 0,
 		scale: 'major',
 		sounds: { drums: 'punchy', bass: 'wobble', chords: 'pad', melody: 'chip' },
+		kitIdea: 'A sweaty nightclub',
+		soundIdea: 'A shiny synth stab',
 	},
 	rock: {
 		label: 'Rock band',
@@ -19,14 +24,38 @@ export const SONG_TYPES = {
 		key: 4,
 		scale: 'blues',
 		sounds: { drums: 'boom', bass: 'bass', chords: 'organ', melody: 'lead' },
+		kitIdea: 'A garage band in a tin shed',
+		soundIdea: 'A crunchy electric guitar',
 	},
-	lullaby: {
-		label: 'Sleepy lullaby',
-		emoji: '🌙',
-		bpm: 75,
-		key: 5,
-		scale: 'pentatonic',
-		sounds: { drums: 'tiny', bass: 'bass', chords: 'pad', melody: 'bell' },
+	hiphop: {
+		label: 'Hip-hop',
+		emoji: '🎧',
+		bpm: 90,
+		key: 2,
+		scale: 'minor',
+		sounds: { drums: 'boom', bass: 'bass', chords: 'keys', melody: 'pluck' },
+		kitIdea: 'Dusty vinyl boom bap',
+		soundIdea: 'A mellow jazz flute',
+	},
+	synthwave: {
+		label: 'Synthwave',
+		emoji: '🌆',
+		bpm: 105,
+		key: 9,
+		scale: 'minor',
+		sounds: { drums: 'punchy', bass: 'wobble', chords: 'pad', melody: 'lead' },
+		kitIdea: 'An 80s arcade',
+		soundIdea: 'A neon synth brass',
+	},
+	chill: {
+		label: 'Chill',
+		emoji: '☕',
+		bpm: 80,
+		key: 3,
+		scale: 'major',
+		sounds: { drums: 'tiny', bass: 'bass', chords: 'keys', melody: 'pluck' },
+		kitIdea: 'Rain on a window',
+		soundIdea: 'A soft electric piano',
 	},
 	spooky: {
 		label: 'Spooky',
@@ -35,6 +64,8 @@ export const SONG_TYPES = {
 		key: 9,
 		scale: 'minor',
 		sounds: { drums: 'boom', bass: 'wobble', chords: 'organ', melody: 'pluck' },
+		kitIdea: 'A creaky haunted house',
+		soundIdea: 'A ghostly theremin',
 	},
 	silly: {
 		label: 'Silly song',
@@ -43,6 +74,18 @@ export const SONG_TYPES = {
 		key: 7,
 		scale: 'pentatonic',
 		sounds: { drums: 'tiny', bass: 'bass', chords: 'keys', melody: 'chip' },
+		kitIdea: 'Rubber ducks and pots and pans',
+		soundIdea: 'A kazoo',
+	},
+	lullaby: {
+		label: 'Lullaby',
+		emoji: '🌙',
+		bpm: 75,
+		key: 5,
+		scale: 'pentatonic',
+		sounds: { drums: 'tiny', bass: 'bass', chords: 'pad', melody: 'bell' },
+		kitIdea: 'Wooden toys',
+		soundIdea: 'A music box',
 	},
 };
 

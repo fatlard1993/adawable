@@ -16,12 +16,23 @@ import {
 	spreadPart,
 	stepReady,
 } from './guide';
-import { inScale } from './music';
+import { DRUM_KITS, SYNTHS } from './instruments';
+import { SCALES, inScale } from './music';
 import { sectionSpans } from './song';
 
 const step = id => GUIDE_STEPS.find(each => each.id === id);
 
 describe('guided songs', () => {
+	test('every kind of song plays real instruments in a real scale, and has words to make sounds from', () => {
+		for (const [id, type] of Object.entries(SONG_TYPES)) {
+			const { drums, ...synths } = type.sounds;
+			expect([id, drums in DRUM_KITS]).toEqual([id, true]);
+			for (const synth of Object.values(synths)) expect([id, synth in SYNTHS]).toEqual([id, true]);
+			expect([id, type.scale in SCALES]).toEqual([id, true]);
+			expect([id, Boolean(type.kitIdea && type.soundIdea)]).toEqual([id, true]);
+		}
+	});
+
 	test('a song type sets the mood, marks the sections and is ready to make the beat', () => {
 		const song = guidedSong('lullaby');
 		expect(song).toMatchObject({

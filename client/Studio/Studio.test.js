@@ -536,7 +536,7 @@ describe('Studio', () => {
 		studio.guide.makeWords.options.value = 'a tuba';
 		await studio.guide.makeSound();
 		expect(made).toEqual([
-			['kit', 'Pots and pans', 'drums'],
+			['kit', 'A garage band in a tin shed', 'drums'],
 			['kit', 'pots and pans', 'drums'],
 			['instrument', 'a tuba', 'bass'],
 		]);

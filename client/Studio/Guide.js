@@ -553,7 +553,7 @@ export default class Guide extends Panel {
 					],
 				}),
 			];
-		if (make) this.makeWords.options.placeholder = step.part === 'drums' ? (type.kitIdea ?? 'Pots and pans') : (type.soundIdea ?? 'A kazoo');
+		if (make) this.makeWords.options.placeholder = step.part === 'drums' ? type.kitIdea : type.soundIdea;
 
 		return [
 			steps,
