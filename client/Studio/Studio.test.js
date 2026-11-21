@@ -500,6 +500,39 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
+	test("the guide makes the part's sound from words when the studio can, or from its suggestion: a kit for the beat, an instrument after", async () => {
+		const serve = global.fetch;
+		global.fetch = async (url, options) =>
+			String(url).endsWith('/api/generate')
+				? new Response(JSON.stringify({ ready: true, left: 300, budget: 300 }), {
+						status: 200,
+						headers: { 'content-type': 'application/json' },
+					})
+				: serve(url, options);
+		record.song = guidedSong('rock');
+		const studio = await open();
+		await waitFor(() => studio.guide.elem.querySelector('.make'));
+		const made = [];
+		studio.makeKit = async (words, track) => Boolean(made.push(['kit', words, track.part]));
+		studio.makeInstrument = async (words, track) => Boolean(made.push(['instrument', words, track.part]));
+		studio.engine.play = () => {};
+
+		await studio.guide.makeSound();
+		studio.guide.makeWords.options.value = 'pots and pans';
+		studio.guide.makeWords.elem.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+		await waitFor(() => made.length === 2);
+		studio.guide.go(1);
+		expect(studio.guide.makeWords.options.value).toBe('');
+		studio.guide.makeWords.options.value = 'a tuba';
+		await studio.guide.makeSound();
+		expect(made).toEqual([
+			['kit', 'Pots and pans', 'drums'],
+			['kit', 'pots and pans', 'drums'],
+			['instrument', 'a tuba', 'bass'],
+		]);
+		studio.destroy();
+	});
+
 	test("the guide's pads play while Space is held on them, as while a finger is", async () => {
 		record.song = guidedSong('rock');
 		const studio = await open();

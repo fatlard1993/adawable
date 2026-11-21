@@ -1,5 +1,6 @@
-import { Button, Component, Notify, Select, styled } from '@vanilla-bean/components';
+import { Button, Component, Input, Notify, Select, styled } from '@vanilla-bean/components';
 
+import { generateStatus } from '../api';
 import coverEditor from '../Cover/CoverEditor';
 import {
 	GUIDE_STEPS,
@@ -104,6 +105,18 @@ const Panel = styled(
 			margin-left: auto;
 		}
 
+		& .make {
+			display: flex;
+			gap: ${space.sm};
+			flex-wrap: wrap;
+			align-items: center;
+		}
+
+		& .make > :first-child {
+			flex: 1;
+			min-width: 12em;
+		}
+
 		& .pads {
 			display: grid;
 			grid-template-columns: repeat(8, 1fr);
@@ -165,6 +178,14 @@ export default class Guide extends Panel {
 		this.held = new Set();
 		this.addCleanup('pads', () => this.releasePads());
 		this.shown = null;
+		this.makeWords = new Input({ value: '', 'aria-label': 'What it should sound like' });
+		this.makeWords.elem.addEventListener('keydown', event => event.key === 'Enter' && this.makeSound());
+		this.making = false;
+		generateStatus().then(({ ready }) => {
+			this.canMake = ready;
+			this.shown = null;
+			if (this.elem.isConnected) this.sync();
+		});
 		this.sync();
 	}
 
@@ -181,7 +202,7 @@ export default class Guide extends Panel {
 		const { guide } = this.song;
 		this.elem.style.display = guide ? '' : 'none';
 		const step = guideStep(this.song);
-		const about = `${guide?.step}:${this.studio.recording}:${this.studio.engine.playing}:${this.made()}:${this.song.loopRecord}:${Boolean(step && homeSpan(this.song, step))}`;
+		const about = `${guide?.step}:${this.canMake}:${this.making}:${this.studio.recording}:${this.studio.engine.playing}:${this.made()}:${this.song.loopRecord}:${Boolean(step && homeSpan(this.song, step))}`;
 		if (about !== this.shown) {
 			this.shown = about;
 			this.faceBox.options.content = guide ? this.face() : [];
@@ -214,6 +235,7 @@ export default class Guide extends Panel {
 	/** Moves to another step as one change, so a single undo steps back */
 	go(index) {
 		this.studio.engine.stop();
+		this.makeWords.options.value = '';
 		const leaving = guideStep(this.song);
 		this.studio.change(
 			song => {
@@ -291,6 +313,29 @@ export default class Guide extends Panel {
 		this.studio.engine.seek(0);
 		this.studio.select({ trackId: singing.id });
 		return this.studio.toggleRecord({ replace: true });
+	}
+
+	/** Makes the part's sound from words with ElevenLabs: a kit on the beat's pads, an instrument for the others */
+	async makeSound() {
+		const step = guideStep(this.song);
+		const description = this.makeWords.options.value.trim() || this.makeWords.options.placeholder;
+		const track = step && partTrack(this.song, step.part);
+		if (!track || this.making || !description) return;
+		this.making = true;
+		this.sync();
+		let made = false;
+		try {
+			made =
+				step.part === 'drums'
+					? await this.studio.makeKit(description, track)
+					: await this.studio.makeInstrument(description, track);
+		} finally {
+			this.making = false;
+			this.shown = null;
+			this.sync();
+		}
+		this.enter();
+		if (made && !this.studio.engine.playing && madeStep(this.song, step)) this.listen();
 	}
 
 	listen() {
@@ -490,11 +535,32 @@ export default class Guide extends Panel {
 							}),
 					];
 
+		const make = this.canMake &&
+			step.part !== 'singing' && [
+				new Component({
+					addClass: 'make',
+					append: [
+						this.makeWords,
+						new Button({
+							icon: this.making ? 'spinner' : 'wand-magic-sparkles',
+							variant: 'flat',
+							disabled: this.making,
+							textContent: this.making
+								? 'Making it...'
+								: `Make ${step.part === 'drums' ? 'the drums' : 'it'} sound like that`,
+							onPointerPress: () => this.makeSound(),
+						}),
+					],
+				}),
+			];
+		if (make) this.makeWords.options.placeholder = step.part === 'drums' ? (type.kitIdea ?? 'Pots and pans') : (type.soundIdea ?? 'A kazoo');
+
 		return [
 			steps,
 			new Component({ addClass: 'title', textContent: `${step.emoji} ${step.title}` }),
 			new Component({ addClass: 'tell', textContent: step.tell }),
 			new Component({ addClass: 'actions', append: [back, ...actions, next].filter(Boolean) }),
+			...(make || []),
 		];
 	}
 }
