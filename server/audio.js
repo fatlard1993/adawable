@@ -1,21 +1,27 @@
-import { mkdir } from 'fs/promises';
+import { mkdir, rm } from 'fs/promises';
 import path from 'path';
 
 import { requestMatch } from '@vanilla-bean/components/app';
 
 const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
+/** Keeps a recording's bytes in the folder, answering the id it's fetched back by */
+export const saveRecording = async (folder, bytes) => {
+	await mkdir(folder, { recursive: true });
+	const name = id();
+	await Bun.write(path.join(folder, name), bytes);
+	return name;
+};
+
+/** Takes back a recording nothing points to */
+export const dropRecording = (folder, id) =>
+	/^[a-z0-9]+$/.test(id) ? rm(path.join(folder, id), { force: true }) : null;
+
 /** Recordings as files: POST the bytes, GET them back by id */
 export default function audioRoutes(folder) {
-	const ready = mkdir(folder, { recursive: true });
-
 	return async request => {
-		if (requestMatch('POST', '/api/audio', request)) {
-			await ready;
-			const name = id();
-			await Bun.write(path.join(folder, name), await request.arrayBuffer());
-			return Response.json({ id: name }, { status: 201 });
-		}
+		if (requestMatch('POST', '/api/audio', request))
+			return Response.json({ id: await saveRecording(folder, await request.arrayBuffer()) }, { status: 201 });
 
 		const match = requestMatch('GET', '/api/audio/:id', request);
 		if (match) {

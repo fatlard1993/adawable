@@ -616,6 +616,46 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
+	test('sounds made from words: a kit on the drum pads and an instrument on a part, one undo each', async () => {
+		const kit = Array.from({ length: 8 }, (_, voice) => ({
+			id: `k${voice}`,
+			name: `Robot: ${voice}`,
+			audioId: `k${voice}`,
+		}));
+		const cello = { id: 'c', name: 'a cello', audioId: 'cello' };
+		const asked = [];
+		const answer = body =>
+			new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+		const serve = global.fetch;
+		global.fetch = async (url, options = {}) => {
+			const path = String(url);
+			if (path.includes('/api/generate/')) asked.push({ path, body: JSON.parse(options.body) });
+			if (path.endsWith('/api/generate/kit')) return answer({ sounds: kit, cached: false });
+			if (path.endsWith('/api/generate/sound')) return answer({ sound: cello, cached: false });
+			if (path.endsWith('/api/sounds')) return answer([...kit, cello]);
+			return serve(url, options);
+		};
+		const studio = await open();
+		studio.engine.loadAudio = async () => ({});
+		studio.engine.preview = () => {};
+		const drums = studio.song.tracks[0];
+
+		await studio.makeKit('a robot junkyard', drums);
+		expect(Object.keys(studio.song.tracks[0].pads)).toHaveLength(8);
+		expect(studio.song.tracks[0].pads[3]).toEqual({ audioId: 'k3', name: 'Robot: 3' });
+		studio.undo();
+		expect(studio.song.tracks[0].pads ?? {}).toEqual({});
+
+		await studio.makeKit('a robot junkyard', drums);
+		expect(asked.map(each => each.body.again)).toEqual([false, true]);
+
+		const keys = studio.song.tracks[2];
+		await studio.makeInstrument('a cello', keys);
+		expect(studio.song.tracks[2]).toMatchObject({ instrument: 'sound', sample: { audioId: 'cello', name: 'a cello' } });
+		expect(asked.at(-1).body).toMatchObject({ description: 'a cello', note: true });
+		studio.destroy();
+	});
+
 	test('pads tapped on a phone play the track, and record while recording', async () => {
 		const studio = await open();
 		const drums = studio.song.tracks[0];

@@ -57,3 +57,33 @@ export const restoreBackup = async file => {
 	if (!response.ok) throw new Error(body.error || `The studio said ${response.status}`);
 	return body;
 };
+
+const postJson = async (url, body) => {
+	const response = await fetch(url, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(body),
+	});
+	const answer = await response.json().catch(() => ({}));
+	if (!response.ok) throw new Error(answer.error || `The studio said ${response.status}`);
+	return answer;
+};
+
+/** Whether this studio can make sounds with ElevenLabs, and how many seconds are left today */
+export const generateStatus = async () => {
+	try {
+		const response = await fetch('/api/generate');
+		return response.ok ? await response.json() : { ready: false };
+	} catch {
+		return { ready: false };
+	}
+};
+
+/** A sound made from a description, into the library: { sound, cached } */
+export const generateSound = body => postJson('/api/generate/sound', body);
+
+/** Eight drum hits in one style, in the drum pads' order: { sounds, cached } */
+export const generateKit = body => postJson('/api/generate/kit', body);
+
+/** A loop to the song's tempo and key: { sound, cached } */
+export const generateLoop = body => postJson('/api/generate/loop', body);

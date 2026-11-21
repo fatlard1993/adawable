@@ -16,9 +16,10 @@ import {
 } from '@vanilla-bean/components/app';
 import Argi from 'argi-cli';
 
-import audioRoutes from './audio';
+import audioRoutes, { dropRecording, saveRecording } from './audio';
 import { backupName, backupStream, listBackups, nightlyBackups, nightlyStream, restoreBackup } from './backup';
 import { ensureCertificate } from './certificate';
+import { generator } from './generate';
 import { hostGuard } from './hosts';
 import live, { lanAddresses } from './live';
 import { loadPasscode, oneAddress, passcodeGate } from './passcode';
@@ -45,6 +46,12 @@ const { options } = new Argi({
 			type: 'number',
 			defaultValue: 8037,
 			description: 'The secure port phones open, so they can use their microphones; 0 turns it off',
+		},
+		generateSeconds: {
+			type: 'number',
+			defaultValue: 300,
+			description:
+				'Seconds of new sound ElevenLabs may make a day, 0 for none (the key from ELEVENLABS_API_KEY or ~/.config/elevenlabs/key)',
 		},
 		passcode: {
 			type: 'string',
@@ -117,6 +124,13 @@ const songRoutes = crudRoutes('/api/songs', songs, { list: true });
 const audioFolder = path.join(options.data, 'audio');
 const recordings = audioRoutes(audioFolder);
 const backupFolder = path.join(options.data, 'backups');
+const generate = generator({
+	folder: options.data,
+	budget: Math.max(0, options.generateSeconds),
+	sounds,
+	saveAudio: bytes => saveRecording(audioFolder, bytes),
+	dropAudio: id => dropRecording(audioFolder, id),
+});
 
 const download = (body, name) =>
 	new Response(body, {
@@ -173,6 +187,7 @@ const app = {
 			(await gate.route(request, server)) ??
 			(await songRoutes(request)) ??
 			(await albumRoutes(request)) ??
+			(await generate.route(request)) ??
 			(await soundRoutes(request)) ??
 			(await recordings(request)) ??
 			(await backupRoutes(request)) ??

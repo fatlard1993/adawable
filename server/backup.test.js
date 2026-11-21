@@ -16,7 +16,7 @@ import {
 const fields = {
 	songs: { name: { type: 'string', required: true }, song: { type: 'object' }, updated: { type: 'number' } },
 	albums: { name: { type: 'string', required: true }, songIds: { type: 'stringArray' } },
-	sounds: { name: { type: 'string', required: true }, audioId: { type: 'string' } },
+	sounds: { name: { type: 'string', required: true }, audioId: { type: 'string' }, key: { type: 'string' } },
 };
 
 const studio = () => {
@@ -45,6 +45,16 @@ describe('backups', () => {
 		expect(to.db.data.songs.s1).toEqual({ id: 's1', name: 'Dino Stomp', song: { bpm: 112 }, updated: 1, _v: 4 });
 		expect([...readFileSync(path.join(to.audioFolder, 'goat1'))]).toEqual([1, 2, 3]);
 		expect(to.db.writes).toBe(1);
+	});
+
+	test('a made sound restored from a backup keeps its sound but not its claim to be what some words made', async () => {
+		const from = studio();
+		from.db.data.sounds.x1 = { id: 'x1', name: 'pots and pans: Kick', audioId: 'k1', key: 'eleven:abc' };
+		from.db.data.sounds.x2 = { id: 'x2', name: 'Goat', audioId: 'g1', key: 'phone-take-7' };
+		const to = studio();
+		await restoreBackup({ ...to, buffer: await read(backupStream(from)), fields });
+		expect(to.db.data.sounds.x1).toEqual({ id: 'x1', name: 'pots and pans: Kick', audioId: 'k1' });
+		expect(to.db.data.sounds.x2.key).toBe('phone-take-7');
 	});
 
 	test('restoring never changes what is already here, so twice is safe', async () => {

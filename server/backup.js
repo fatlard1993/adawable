@@ -110,6 +110,9 @@ export const restoreBackup = async ({ db, audioFolder, buffer, fields }) => {
 			} catch (error) {
 				throw refuse(`Something in that backup can't be restored: ${error.message}`);
 			}
+			// A made sound's key says "ElevenLabs made this from these words", which a backup from elsewhere can't vouch for;
+			// without it the sound is kept, and asking for the words again makes it fresh
+			if (name === 'sounds' && kept.key?.startsWith('eleven:')) delete kept.key;
 			adding.push([name, id, { ...kept, id, ...(Number.isInteger(record._v) && { _v: record._v }) }]);
 		}
 	}

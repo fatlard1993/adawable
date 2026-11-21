@@ -1,6 +1,7 @@
 module.exports = {
 	skipWords: [
 		'adawable',
+		'elevenlabs',
 		'passcode',
 		'loopback',
 		'subnet',

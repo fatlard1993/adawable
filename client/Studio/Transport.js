@@ -195,7 +195,7 @@ export default class Transport extends Component {
 		this.sounds = new Button({
 			icon: 'paw',
 			variant: 'flat',
-			tooltip: below('Sounds from the field recorder'),
+			tooltip: below('Sounds: recorded on phones, or made from words'),
 			onPointerPress: () => soundLibrary(studio),
 		});
 		this.cover = new Button({

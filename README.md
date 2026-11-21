@@ -10,7 +10,7 @@ Built with [Bun](https://bun.sh), Web Audio and Web MIDI, on [@vanilla-bean/comp
 
 ## What's in it
 
-- **Make music**: drum grids, a piano roll that only shows notes in the song's key, synthesized drums and synths (no samples to download), and anything recorded (a voice, a guitar, the dog) playable as an instrument.
+- **Make music**: drum grids, a piano roll that only shows notes in the song's key, synthesized drums and synths (no samples to download), anything recorded (a voice, a guitar, the dog) playable as an instrument, and sounds, instruments, drum kits and loops made from a few words with ElevenLabs.
 - **Build songs**: clips you drag, split, trim and fade; named sections you can loop, duplicate and move; volume, pan, reverb and echo lines drawn across the song; loop recording with stacked takes; beat dice and rolled-up song sketches; undo for everything.
 - **Record**: from an audio interface, several mics at once, lossless and lined up to the beat, with a count-in, auto-tune and other voices, amp effects, and a tuner.
 - **Sing and play together**: karaoke with lyrics that sweep in time; phones and tablets join by QR code to show the words, sing into their own mic, play drum pads, or record sounds out in the yard (kept on the phone until the Wi-Fi comes back).
@@ -43,6 +43,7 @@ With the studio running, `bun run demo` adds a finished demo song ("Dino Stomp",
 
 Songs, albums and the sound library live in `~/.adawable/songs.json`, recordings in `~/.adawable/audio/`, nightly backups in `~/.adawable/backups/`, the phones' certificate in `~/.adawable/certificate/`, and the family passcode in `~/.adawable/passcode`.
 
+- `--generateSeconds 300` caps how many seconds of new sound ElevenLabs may make a day (see [Made sounds](#made-sounds)).
 - `--backupHour 3` sets the hour of the nightly backup and `--keepBackups 7` how many to keep; `--backupHour=-1` turns them off.
 - `--data <folder>` moves all of that, `--port` changes the port (8036), and `--securePort` the secure one phones open (8037; 0 turns it off).
 - The server only answers to its own names: `localhost`, the machine's hostname (and `.local`), and its home-network addresses. Reaching it by another name (say a `studio.home` your router hands out) needs `--allowHost studio.home`. This stops a web page from pointing a name of its own at the studio.
@@ -101,6 +102,19 @@ In kid mode, New song asks what kind of song to make: a dance party, a rock band
 
 Every track's settings have an amp: presets (Clean, Crunch, Rock, Fuzz, Dreamy, Megaphone) and knobs for drive, bass, middle, treble and chorus. Microphone tracks also get a voice (Auto-tune to the song's key and scale, Chipmunk, Monster, Robot). The tuner (guitar button in the top bar, or Tune up in a mic track's settings) listens to any channel of the interface: a big note and needle, guitar, bass, ukulele or violin strings with the one being tuned lit up, plain advice (loosen a little, tighten a little), and each string's note to play and tune by ear. Effects play live through the headphones button and in playback, never baked into the recording, so they can change any time; the WAV export includes them.
 
+## Made sounds
+
+With an [ElevenLabs](https://elevenlabs.io) key, the Sounds library makes sounds from words. The key stays on the studio computer: put it in `ELEVENLABS_API_KEY`, or in `~/.config/elevenlabs/key` (shared with any other ElevenLabs tools on the machine). With no key, none of this shows.
+
+Type what it should sound like, then pick what to make:
+
+- **Sound**: a sound effect for the library, like a goat sneezing or a door slam, to drop in or put on a pad like any field recording.
+- **Instrument**: one held note of whatever you describe (a warm cello, a kazoo, a choir going "ooh"), on a new track to play on keys, in tune with the song.
+- **Drum kit**: eight hits in one style (a robot junkyard, pots and pans) on a new drum track's pads, kick to cowbell.
+- **Loop**: 1 to 8 bars composed at the song's tempo and in its key, dropped in at the playhead. The music model only roughly follows the tempo, so slide it against the beat in the waveform editor if it drifts.
+
+Everything made lands in the library and keeps working with no key and no network: it backs up, travels in song files, and exports. Making is paid by the second, so asking for the same words again brings back the sound already made, free; asking twice in a row makes another take instead. New sound is capped at 300 seconds a day (`--generateSeconds`), counted across restarts. The Sounds library shows what's left.
+
 ## Your gear
 
 The plug button opens the gear settings, kept per computer. MIDI and the audio input need Chrome or Edge, opened at `localhost` or the secure address (browsers only allow them on a secure page). Browsers may report fewer channels than an interface has; the meters show what actually arrives.
@@ -117,7 +131,7 @@ The plug button opens the gear settings, kept per computer. MIDI and the audio i
 - Phone and tablet pages: `KaraokeView` (words, remote, phone mic), `PadsView`, `Field` (field recorder with on-phone storage). Also `SongList`, `Album`, `Cover`, `kidMode.js`, `unlock.js` (the passcode screen).
 - `client/testing/`: the stand-ins tests use for Web Audio and the page.
 - `scripts/`: `bun run demo` and the demo song it adds.
-- `server/`: songs, albums and sounds through the app kit's `createStore`/`crudRoutes` (songs are versioned, so two screens can't silently overwrite each other), `audio.js` (recordings as files), `backup.js` (backups, restores that only add, and the nightly schedule), `live.js` (a room per song or album that passes each screen's messages to the others, and the addresses phones open), `certificate.js` (the secure port's own certificate), `hosts.js` (answering only to this machine's names), `passcode.js` (the family passcode, and sending devices to one address).
+- `server/`: songs, albums and sounds through the app kit's `createStore`/`crudRoutes` (songs are versioned, so two screens can't silently overwrite each other), `audio.js` (recordings as files), `generate.js` (sounds, kits and loops made with ElevenLabs, cached and held to a daily budget), `backup.js` (backups, restores that only add, and the nightly schedule), `live.js` (a room per song or album that passes each screen's messages to the others, and the addresses phones open), `certificate.js` (the secure port's own certificate), `hosts.js` (answering only to this machine's names), `passcode.js` (the family passcode, and sending devices to one address).
 
 ## Developing
 

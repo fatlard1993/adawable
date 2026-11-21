@@ -1,10 +1,10 @@
 import { Notify } from '@vanilla-bean/components';
-import { downloadAudio, getSounds } from '../api';
+import { downloadAudio, generateKit, generateLoop, generateSound, getSounds } from '../api';
 import { STEPS_PER_BAR } from '../engine/music';
 import { createClip, createTrack, findTrack, fits } from '../engine/song';
 import { recordingIds } from '../engine/songFile';
 
-/** Recordings and the field recorder's sounds: loading them, dropping them in, playing them as instruments */
+/** Recordings and library sounds, recorded or made with ElevenLabs: loading, making, dropping in, playing as instruments */
 export default {
 	async loadRecordings() {
 		const ids = recordingIds(this.song);
@@ -67,6 +67,97 @@ export default {
 		await this.useSound(track, sound.audioId);
 		this.select({ trackId: track.id });
 		new Notify({ intent: 'success', content: `${sound.name} is an instrument! Play it with A S D F G H J K.` });
+	},
+
+	/** Asks ElevenLabs through `ask`, `what` naming it while it's made; answers the result, or null after saying why */
+	async generate(what, ask, body) {
+		const asked = JSON.stringify([what, body]);
+		const again = this.lastAsk === asked;
+		const working = new Notify({ content: `Making ${what}...`, timeout: 0 });
+		try {
+			const result = await ask({ ...body, again });
+			this.lastAsk = asked;
+			await this.loadSounds();
+			const made = result.sounds ?? [result.sound];
+			const known = new Set(this.sounds.map(sound => sound.audioId));
+			this.sounds.push(...made.filter(sound => !known.has(sound.audioId)));
+			this.sounds.sort((a, b) => a.name.localeCompare(b.name));
+			return result;
+		} catch (error) {
+			new Notify({
+				intent: 'danger',
+				content: `${what[0].toUpperCase()}${what.slice(1)} wasn't made: ${error.message}`,
+			});
+			return null;
+		} finally {
+			working.destroy();
+		}
+	},
+
+	/** A sound made from words, into the library */
+	async makeSound(description, seconds) {
+		const made = await this.generate(`the sound "${description}"`, generateSound, { description, seconds });
+		if (made) new Notify({ intent: 'success', content: `${made.sound.name} is in the sounds` });
+		return made?.sound;
+	},
+
+	/** An instrument made from words: one held note, played up the scale on a track (the one given, or a new one) */
+	async makeInstrument(description, track) {
+		const made = await this.generate(`the instrument "${description}"`, generateSound, {
+			description,
+			seconds: 2,
+			note: true,
+		});
+		if (!made) return false;
+		if (track) await this.useSound(track, made.sound.audioId);
+		else await this.soundInstrument(made.sound);
+		return true;
+	},
+
+	/** A drum kit made from words, its eight hits on a drum track's pads (the one given, or a new one) as one change */
+	async makeKit(description, track) {
+		const made = await this.generate(`the "${description}" kit`, generateKit, { description });
+		if (!made) return false;
+		try {
+			await Promise.all(
+				made.sounds.map(async sound => this.engine.loadAudio(sound.audioId, await downloadAudio(sound.audioId))),
+			);
+		} catch (error) {
+			new Notify({ intent: 'danger', content: `The kit didn't load: ${error.message}` });
+			return false;
+		}
+		let trackId = track?.id;
+		this.change(
+			song => {
+				let target = trackId && findTrack(song, trackId);
+				if (!target) {
+					target = createTrack({ kind: 'drums', name: `🥁 ${description}` });
+					song.tracks.push(target);
+					trackId = target.id;
+				}
+				target.pads = Object.fromEntries(
+					made.sounds.map((sound, voice) => [voice, { audioId: sound.audioId, name: sound.name }]),
+				);
+			},
+			{ structure: true },
+		);
+		this.select({ trackId });
+		this.engine.preview(trackId, 0);
+		new Notify({ intent: 'success', content: `The "${description}" kit is on the drums` });
+		return true;
+	},
+
+	/** A loop made to the song's tempo and key, dropped in at the playhead as the bars it was made to fill */
+	async makeLoop(description, bars) {
+		const { bpm, key, scale } = this.song;
+		const made = await this.generate(`the "${description}" loop`, generateLoop, {
+			description,
+			bars,
+			bpm,
+			key,
+			scale: scale || 'major',
+		});
+		if (made) await this.addSound({ ...made.sound, duration: bars * this.barSeconds });
 	},
 
 	/** A sound from the library, dropped in at the playhead: on the selected microphone track if it fits, else its own */

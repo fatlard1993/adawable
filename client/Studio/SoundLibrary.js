@@ -5,13 +5,16 @@ import {
 	Component,
 	Dialog,
 	EmptyState,
+	Input,
+	Label,
 	Notify,
 	SectionLabel,
+	Select,
 	failureReason,
 	styled,
 } from '@vanilla-bean/components';
 
-import { deleteSound, getSounds } from '../api';
+import { deleteSound, generateStatus, getSounds } from '../api';
 import { isKidMode } from '../kidMode';
 import { paths } from '../paths';
 
@@ -46,6 +49,17 @@ const Body = styled(
 			color: ${colors.muted};
 		}
 
+		& .make {
+			display: flex;
+			gap: ${space.sm};
+			flex-wrap: wrap;
+			align-items: center;
+		}
+
+		& .make select {
+			width: auto;
+		}
+
 		& .phone {
 			display: flex;
 			gap: ${space.md};
@@ -55,7 +69,73 @@ const Body = styled(
 	`,
 );
 
-/** Sounds from the field recorder, ready to drop into the song at the playhead */
+/**
+ * Making sounds from words with ElevenLabs, when the studio has a key: a sound for the library, an instrument to play
+ * on keys, a drum kit on a new drum track, or a loop to the song's tempo and key at the playhead
+ */
+const makeSection = async (studio, refresh) => {
+	const status = await generateStatus();
+	if (!status.ready) return [];
+	const left = new Component({ addClass: 'note' });
+	const showLeft = ({ left: seconds = 0, budget }) => {
+		left.options.textContent = `${Math.floor(seconds)} of ${budget} seconds of new sound left today. Words made before come back free; asking for the same thing again right away makes a new take.`;
+	};
+	const [shortest, longest] = status.loopSeconds ?? [3, 60];
+	const fitting = [1, 2, 4, 8, 16].filter(count => {
+		const seconds = count * studio.barSeconds;
+		return seconds >= shortest && seconds <= longest;
+	});
+	const words = new Input({ value: '', placeholder: 'A goat sneezing, a robot junkyard, a warm cello...' });
+	const bars = new Select({
+		'aria-label': 'How many bars the loop is',
+		options: fitting.map(count => ({ value: String(count), label: `${count} bar${count > 1 ? 's' : ''}` })),
+		value: String(fitting.includes(4) ? 4 : fitting[0]),
+	});
+	const busy = [];
+	const make = work => async () => {
+		const description = words.options.value.trim();
+		if (!description) return words.elem.querySelector('input')?.focus();
+		busy.forEach(button => (button.options.disabled = true));
+		try {
+			await work(description);
+		} finally {
+			busy.forEach(button => (button.options.disabled = false));
+			refresh();
+			showLeft(await generateStatus());
+		}
+	};
+	const button = (icon, textContent, work, variant) => {
+		const made = new Button({ icon, textContent, size: 'small', variant, onPointerPress: make(work) });
+		busy.push(made);
+		return made;
+	};
+	showLeft(status);
+	words.elem.addEventListener(
+		'keydown',
+		event => event.key === 'Enter' && make(description => studio.makeSound(description, 1.5))(),
+	);
+	return [
+		new SectionLabel({ textContent: 'Make it with ElevenLabs' }),
+		new Label('What should it sound like?', words),
+		new Component({
+			addClass: 'make',
+			append: [
+				button('wand-magic-sparkles', 'Sound', description => studio.makeSound(description, 1.5)),
+				button('music', 'Instrument', description => studio.makeInstrument(description), 'flat'),
+				button('drum', 'Drum kit', description => studio.makeKit(description), 'flat'),
+				...(fitting.length
+					? [
+							button('repeat', 'Loop', description => studio.makeLoop(description, Number(bars.options.value)), 'flat'),
+							bars,
+						]
+					: []),
+			],
+		}),
+		left,
+	];
+};
+
+/** Sounds from the field recorder and ElevenLabs, ready to drop into the song at the playhead */
 export default async function soundLibrary(studio) {
 	const list = new Component({ style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
 	const preview = { audio: null };
@@ -151,8 +231,10 @@ export default async function soundLibrary(studio) {
 		);
 
 	const [link] = await phoneLinks(paths.field);
+	const making = await makeSection(studio, () => load());
 	const body = new Body({
 		append: [
+			...making,
 			new SectionLabel({ textContent: 'Record on a phone' }),
 			new Component({
 				addClass: 'phone',
