@@ -1,5 +1,5 @@
 import { seeded } from '../client/engine/dice';
-import { applyRolledSong, createSong } from '../client/engine/song';
+import { TRACK_COLORS, applyRolledSong, createSong } from '../client/engine/song';
 
 const LYRICS = [
 	[2, 'Thump thump goes the dinosaur'],
@@ -12,6 +12,9 @@ const LYRICS = [
 	[16, 'Everybody do the dino stomp'],
 	[18, 'Roar!'],
 ];
+
+// Drums, bass, chords, melody
+const PART_COLORS = [1, 2, 7, 5];
 
 const circle = (cx, cy, radius, steps = 40) =>
 	Array.from({ length: steps + 1 }, (_, index) => {
@@ -28,6 +31,7 @@ const hills = Array.from({ length: 33 }, (_, index) => ({
 export const demoSong = () => {
 	const song = applyRolledSong({ ...createSong(), key: 0, scale: 'pentatonic' }, seeded(2026));
 	song.bpm = 112;
+	PART_COLORS.forEach((color, index) => song.tracks[index] && (song.tracks[index].color = TRACK_COLORS[color]));
 	song.lyrics = LYRICS.map(([bar, text]) => ({ text, step: bar * 16 }));
 	song.cover = {
 		background: '#22233a',

@@ -22,7 +22,7 @@ describe('demo song', () => {
 	});
 
 	test('is the same every time, so screenshots match', () => {
-		const strip = ({ song }) => song.tracks.map(({ clips }) => clips.map(({ notes }) => notes));
+		const strip = ({ song }) => song.tracks.map(({ color, clips }) => [color, clips.map(({ notes }) => notes)]);
 		expect(strip(demoSong())).toEqual(strip(demoSong()));
 	});
 });
