@@ -32,7 +32,11 @@ export const clipCurve = () => {
 };
 
 /** The strongest repeating period in a block of sound, as a frequency, or null when nothing is clearly pitched */
-export const detectPitch = (data, sampleRate) => {
+export const detectPitch = (raw, sampleRate) => {
+	let mean = 0;
+	for (const sample of raw) mean += sample;
+	mean /= raw.length;
+	const data = raw.map(sample => sample - mean);
 	let power = 0;
 	for (const sample of data) power += sample * sample;
 	if (Math.sqrt(power / data.length) < 0.01) return null;
@@ -43,7 +47,8 @@ export const detectPitch = (data, sampleRate) => {
 	for (let lag = minLag; lag <= maxLag; lag++) {
 		let sum = 0;
 		for (let index = 0; index + lag < data.length; index++) sum += data[index] * data[index + lag];
-		correlation[lag] = sum;
+		// Per sample overlapped, so a long period, summed over fewer samples, isn't outweighed by the short lags
+		correlation[lag] = sum / (data.length - lag);
 	}
 
 	let best = -1;

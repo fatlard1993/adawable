@@ -1,3 +1,4 @@
+import { detectPitch } from './effects';
 import { frequency } from './music';
 
 export const DRUM_VOICES = ['Kick', 'Snare', 'Clap', 'Hi-hat', 'Open hat', 'Low tom', 'High tom', 'Cowbell'];
@@ -260,7 +261,36 @@ const startOf = buffer => {
 	return starts.get(buffer);
 };
 
-/** A recording played as an instrument: faster for higher notes, slower for lower ones, its own pitch on C */
+const PITCH_WINDOW = 2048;
+const roots = new WeakMap();
+
+const fold = note => SAMPLE_ROOT + ((((note - SAMPLE_ROOT) % 12) + 18) % 12) - 6;
+const apart = (a, b) => Math.min(Math.abs(a - b), 12 - Math.abs(a - b));
+
+/**
+ * The note a sound rings at, folded to within half an octave of C before the windows are compared, so a window that
+ * hears the octave above still agrees and the sound plays near its own speed; C for a sound with no steady pitch.
+ */
+export const soundRoot = (data, sampleRate, from = 0) => {
+	const notes = [];
+	for (let window = 0; window < 6; window++) {
+		const at = Math.floor((from + 0.04 + window * 0.05) * sampleRate);
+		if (at + PITCH_WINDOW > data.length) break;
+		const heard = detectPitch(data.subarray(at, at + PITCH_WINDOW), sampleRate);
+		if (heard) notes.push(fold(69 + 12 * Math.log2(heard / 440)));
+	}
+	const agreeing = notes
+		.map(note => notes.filter(other => apart(note, other) < 0.5))
+		.reduce((most, group) => (group.length > most.length ? group : most), []);
+	return agreeing.length >= 3 ? agreeing[0] : SAMPLE_ROOT;
+};
+
+const rootOf = buffer => {
+	if (!roots.has(buffer)) roots.set(buffer, soundRoot(buffer.getChannelData(0), buffer.sampleRate, startOf(buffer)));
+	return roots.get(buffer);
+};
+
+/** A recording played as an instrument: faster for higher notes, slower for lower ones, its own pitch on its note */
 const playSample = (context, destination, buffer, semitones, time, velocity) => {
 	const source = context.createBufferSource();
 	source.buffer = buffer;
@@ -292,7 +322,7 @@ export const playNote = (context, destination, track, pitch, time, velocity = 0.
 	}
 	if (track.instrument === 'sound') {
 		const sample = buffers.get(track.sample?.audioId);
-		return sample ? playSample(context, destination, sample, pitch - SAMPLE_ROOT, time, velocity) : { stop() {} };
+		return sample ? playSample(context, destination, sample, pitch - rootOf(sample), time, velocity) : { stop() {} };
 	}
 	return playSynth(context, destination, track.instrument, pitch, time, velocity);
 };
