@@ -9,7 +9,7 @@ import {
 	splitClip,
 	uid,
 } from '../engine/song';
-import { isKidMode } from '../kidMode';
+import { isArcade } from '../arcadeMode';
 
 /** Edits from menus and shortcuts: clips, fades, tracks, rolled songs */
 export default {
@@ -95,7 +95,7 @@ export default {
 
 	deleteTrack(trackId) {
 		const track = findTrack(this.song, trackId);
-		if (!track || isKidMode()) return;
+		if (!track || isArcade()) return;
 		this.change(song => song.tracks.splice(song.tracks.indexOf(track), 1), { structure: true });
 		if (this.selection.trackId === trackId) this.select({ trackId: this.song.tracks[0]?.id });
 		this.offerUndo(`Deleted ${track.name}`);

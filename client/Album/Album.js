@@ -23,7 +23,7 @@ import { STEPS_PER_BAR } from '../engine/music';
 import { songEnd } from '../engine/song';
 import ScreenLink, { soundReady } from '../live/ScreenLink';
 import { showOnScreen } from '../live/phone';
-import { isKidMode } from '../kidMode';
+import { isArcade } from '../arcadeMode';
 import { paths } from '../paths';
 
 import AlbumPlayer from './AlbumPlayer';
@@ -258,7 +258,7 @@ export default class Album extends View {
 				tooltip: 'Open on a phone or tablet',
 				onPointerPress: () => showOnScreen(paths.albumKaraoke(album.id), { sing: false }),
 			}),
-			...(isKidMode()
+			...(isArcade()
 				? []
 				: [
 						new Button({ icon: 'pen', variant: 'flat', tooltip: 'Rename', onPointerPress: () => this.rename() }),

@@ -404,21 +404,31 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
-	test('kid mode keeps tracks safe and the grown-up tools out of the way', async () => {
-		localStorage.setItem('adawable.kidMode', 'true');
+	test('arcade mode keeps tracks safe and the full studio tools out of the way', async () => {
+		localStorage.setItem('adawable.arcade', 'true');
 		const studio = await open();
 		const count = studio.song.tracks.length;
 		studio.deleteTrack(studio.song.tracks[0].id);
 		expect(studio.song.tracks).toHaveLength(count);
-		expect(studio.transport.gear.elem.classList.contains('grown-up')).toBe(true);
-		expect(document.body.textContent).toContain('Grown-ups: hold');
+		expect(studio.transport.gear.elem.classList.contains('full-studio')).toBe(true);
+		expect(document.body.textContent).toContain('Hold to leave');
 		const header = studio.arrangement.headerViews[0];
 		header.elem
 			.querySelector('.stripe')
 			.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 		expect(header.menu.isOpen).toBeFalsy();
-		localStorage.removeItem('adawable.kidMode');
+		localStorage.removeItem('adawable.arcade');
 		studio.destroy();
+	});
+
+	test('a browser left in kid mode, as arcade mode was called, is moved into arcade mode once', async () => {
+		const { carryOverKidMode, isArcade } = await import('../arcadeMode');
+		localStorage.setItem('adawable.kidMode', 'true');
+		carryOverKidMode();
+		expect(isArcade()).toBe(true);
+		expect(localStorage.getItem('adawable.kidMode')).toBeNull();
+		localStorage.removeItem('adawable.arcade');
+		expect(isArcade()).toBe(false);
 	});
 
 	test('a guided song walks part by part, one undo a step, copying each part through the song', async () => {

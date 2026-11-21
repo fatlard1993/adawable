@@ -2,7 +2,7 @@ import { ROLE_FOR_PART, rollDrums, rollMelody } from './dice';
 import { scalePitches } from './music';
 import { createClip, createTrack, sectionColor, sectionSpans, TRACK_COLORS, trimNotes, uid } from './song';
 
-/** The kinds of song a kid can pick to start from: each sets the speed, the mood and the instruments */
+/** The kinds of song to pick from in arcade mode: each sets the speed, the mood and the instruments */
 export const SONG_TYPES = {
 	dance: {
 		label: 'Dance party',
@@ -64,7 +64,7 @@ const PARTS = [
 
 /**
  * The walk through a song, one big part at a time. Each part is made over the first `home` section, then copied to
- * every section in `spread` when the kid moves on.
+ * every section in `spread` when you move on.
  */
 export const GUIDE_STEPS = [
 	{

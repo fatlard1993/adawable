@@ -15,7 +15,7 @@ import {
 } from '@vanilla-bean/components';
 
 import { deleteSound, generateStatus, getSounds } from '../api';
-import { isKidMode } from '../kidMode';
+import { isArcade } from '../arcadeMode';
 import { paths } from '../paths';
 
 import { phoneLinks, qrCanvas } from '../live/phone';
@@ -204,7 +204,7 @@ export default async function soundLibrary(studio) {
 				variant: 'flat',
 				onPointerPress: () => studio.soundInstrument(sound),
 			}),
-			...(isKidMode()
+			...(isArcade()
 				? []
 				: [
 						new Button({

@@ -90,7 +90,7 @@ const subnet = address => address.split('.').slice(0, 3).join('.');
 
 /**
  * Every device opens the studio at one address: the secure one, on this machine's address in the device's own
- * network. So what a browser keeps for a site (kid mode, the field recorder's waiting sounds) is the same whichever
+ * network. So what a browser keeps for a site (arcade mode, the field recorder's waiting sounds) is the same whichever
  * link or name it came by. This computer itself is left where it is.
  */
 export const oneAddress = ({ port, securePort, ownAddresses = () => [] }) => {

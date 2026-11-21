@@ -89,7 +89,7 @@ export const letIn = async () => {
 				new Component({ tag: 'h1', textContent: '🔒 The family passcode, please' }),
 				new Component({
 					tag: 'p',
-					textContent: 'A grown-up can find it on the studio computer, under the QR code when sharing to a phone.',
+					textContent: 'It is on the studio computer, under the QR code when sharing to a phone.',
 				}),
 				form,
 				message,

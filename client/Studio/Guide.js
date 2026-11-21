@@ -295,7 +295,7 @@ export default class Guide extends Panel {
 		} catch {
 			new Notify({
 				intent: 'warning',
-				content: "The microphone isn't working. A grown-up can check it, or press Skip.",
+				content: "The microphone isn't working. Check it's plugged in and allowed, or press Skip.",
 			});
 			return;
 		}

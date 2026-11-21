@@ -32,7 +32,7 @@ import {
 import { remapRecordings, unpackSong } from '../engine/songFile';
 import { SONG_TYPES, guidedSong } from '../engine/guide';
 import { applyRolledSong, createSong as starterSong } from '../engine/song';
-import { isKidMode, kidModeButton } from '../kidMode';
+import { isArcade, arcadeButton } from '../arcadeMode';
 import coverEditor from '../Cover/CoverEditor';
 import { renderCover } from '../Cover/render';
 import { paths } from '../paths';
@@ -144,7 +144,7 @@ const TypeGrid = styled(
 	`,
 );
 
-/** Kid mode's new song: pick what kind, and the studio walks you through making each part of it */
+/** Arcade mode's new song: pick what kind, and the studio walks you through making each part of it */
 const songTypeDialog = () => {
 	let making = false;
 	const dialog = new Dialog({
@@ -178,7 +178,7 @@ const songTypeDialog = () => {
 	return dialog;
 };
 
-const startSong = () => (isKidMode() ? songTypeDialog() : newSongDialog());
+const startSong = () => (isArcade() ? songTypeDialog() : newSongDialog());
 
 /** Brings in a song saved on another computer: its recordings stored here first, then the song pointing at them */
 export const importSongFile = async file => {
@@ -209,7 +209,7 @@ export default class SongList extends View {
 			icon: 'folder-open',
 			textContent: 'Open a song file',
 			variant: 'flat',
-			addClass: 'grown-up',
+			addClass: 'full-studio',
 		});
 		new Input({
 			type: 'file',
@@ -225,7 +225,7 @@ export default class SongList extends View {
 			icon: 'box-archive',
 			textContent: 'Backup',
 			variant: 'flat',
-			addClass: 'grown-up',
+			addClass: 'full-studio',
 			onPointerPress: () => this.openBackups(backupButton),
 		});
 		this.restoreInput = new Input({
@@ -243,7 +243,7 @@ export default class SongList extends View {
 			variant: 'bar',
 			heading: 'adawable',
 			append: [
-				kidModeButton(),
+				arcadeButton(),
 				new Link({
 					icon: 'paw',
 					variant: 'flat',
@@ -378,7 +378,7 @@ export default class SongList extends View {
 		const menu = new ContextMenu({
 			items: [
 				{ textContent: cover ? 'Change the cover' : 'Draw a cover', onPointerPress: () => this.drawCover(song) },
-				...(isKidMode()
+				...(isArcade()
 					? []
 					: [
 							{ textContent: 'Rename', onPointerPress: () => this.rename(song) },

@@ -30,7 +30,7 @@ import {
 } from '../engine/song';
 
 import { takeIndex } from '../engine/takes';
-import { isKidMode } from '../kidMode';
+import { isArcade } from '../arcadeMode';
 import {
 	HEADER_WIDTH,
 	ROW_HEIGHT,
@@ -141,7 +141,7 @@ export default class Arrangement extends Component {
 		const addMenu = new ContextMenu({
 			items: [
 				...Object.entries(TRACK_KINDS)
-					.filter(([kind]) => !isKidMode() || kind !== 'audio')
+					.filter(([kind]) => !isArcade() || kind !== 'audio')
 					.map(([kind, { label }]) => ({
 						textContent: `${label} track`,
 						onPointerPress: () => this.addTrack(kind),
@@ -825,7 +825,7 @@ export default class Arrangement extends Component {
 			event.preventDefault();
 			const bar = Math.floor(this.local(canvas, event).x / this.barWidth);
 			const section = sectionAt(studio.song, bar);
-			if (isKidMode()) {
+			if (isArcade()) {
 				if (!section) return;
 				this.sectionMenu.options.items = [
 					{ heading: section.name },

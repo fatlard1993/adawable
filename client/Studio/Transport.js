@@ -3,7 +3,7 @@ import { Button, Component, ContextMenu, Input, Link, Select, Toolbar, styled } 
 import { NOTE_NAMES, SCALES, STEPS_PER_BAR } from '../engine/music';
 import { paths } from '../paths';
 
-import { isKidMode, kidModeButton } from '../kidMode';
+import { isArcade, arcadeButton } from '../arcadeMode';
 
 import coverEditor from '../Cover/CoverEditor';
 
@@ -105,7 +105,7 @@ export default class Transport extends Component {
 			onPointerPress: () => studio.change(() => (studio.song.countIn = !studio.song.countIn)),
 		});
 		this.loopRecord = new Select({
-			addClass: 'grown-up',
+			addClass: 'full-studio',
 			'aria-label': 'What recording over the loop does',
 			title: 'What recording over the loop does',
 			options: [
@@ -117,7 +117,7 @@ export default class Transport extends Component {
 		});
 		this.position = new Component({ addClass: 'position', textContent: '1.1' });
 		this.bpm = new Input({
-			addClass: 'grown-up',
+			addClass: 'full-studio',
 			type: 'number',
 			'aria-label': 'Speed in beats per minute',
 			title: 'Speed (beats per minute)',
@@ -131,7 +131,7 @@ export default class Transport extends Component {
 			},
 		});
 		this.key = new Select({
-			addClass: 'grown-up',
+			addClass: 'full-studio',
 			'aria-label': 'Key',
 			title: 'Key',
 			options: NOTE_NAMES.map((label, value) => ({ label, value })),
@@ -139,7 +139,7 @@ export default class Transport extends Component {
 			onChange: ({ value }) => studio.change(() => (studio.song.key = Number(value))),
 		});
 		this.scale = new Select({
-			addClass: 'grown-up',
+			addClass: 'full-studio',
 			'aria-label': 'Scale',
 			title: "Which notes to use: Happy is major, Moody is minor, Can't miss is pentatonic",
 			options: Object.entries(SCALES).map(([value, { label }]) => ({ value, label })),
@@ -216,7 +216,7 @@ export default class Transport extends Component {
 			onPointerPress: () => studio.openKaraoke(),
 		});
 		this.gear = new Button({
-			addClass: 'grown-up',
+			addClass: 'full-studio',
 			icon: 'plug',
 			variant: 'flat',
 			tooltip: below('Your gear: audio interface and MIDI'),
@@ -225,7 +225,7 @@ export default class Transport extends Component {
 		const saveMenu = new ContextMenu({
 			items: [
 				{ textContent: 'Save as a WAV', detail: 'To listen to anywhere', onPointerPress: () => studio.exportWav() },
-				...(isKidMode()
+				...(isArcade()
 					? []
 					: [
 							{
@@ -290,7 +290,7 @@ export default class Transport extends Component {
 						this.karaoke,
 						this.gear,
 						this.midiLight,
-						kidModeButton({ beforeReload: () => studio.flush() }),
+						arcadeButton({ beforeReload: () => studio.flush() }),
 					],
 				}),
 			],

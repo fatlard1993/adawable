@@ -3,7 +3,7 @@ import { Button, Component, ContextMenu, Input, Select, styled } from '@vanilla-
 import { LINES, drawnLines } from '../engine/automation';
 import { TRACK_KINDS } from '../engine/song';
 
-import { isKidMode } from '../kidMode';
+import { isArcade } from '../arcadeMode';
 import { ROW_HEIGHT, holdForMenu } from './canvas';
 
 import { chooseInstrument, inputOptions, inputValue, instrumentOptions, instrumentValue } from './choices';
@@ -104,8 +104,8 @@ export default class TrackHeader extends Component {
 					size: 'small',
 					icon: TRACK_KINDS[track.kind].icon,
 					textContent: track.name,
-					tooltip: isKidMode() ? track.name : 'Track settings',
-					onPointerPress: () => !isKidMode() && trackSettings(studio, track),
+					tooltip: isArcade() ? track.name : 'Track settings',
+					onPointerPress: () => !isArcade() && trackSettings(studio, track),
 				}),
 				new Button({
 					variant: 'flat',
@@ -116,7 +116,7 @@ export default class TrackHeader extends Component {
 					onPointerPress: () => studio.change(() => (track.mute = !track.mute), { structure: true }),
 				}),
 				(this.linesButton = new Button({
-					addClass: 'grown-up',
+					addClass: 'full-studio',
 					variant: 'flat',
 					size: 'small',
 					icon: 'chart-line',
@@ -207,7 +207,7 @@ export default class TrackHeader extends Component {
 		element.on({
 			targetEvent: 'contextmenu',
 			callback: event => {
-				if (event.target.closest('select, input') || isKidMode()) return;
+				if (event.target.closest('select, input') || isArcade()) return;
 				event.preventDefault();
 				menu.open({ x: event.clientX, y: event.clientY });
 			},

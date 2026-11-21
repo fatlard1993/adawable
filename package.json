@@ -2,14 +2,14 @@
 	"name": "adawable",
 	"version": "0.1.0",
 	"type": "module",
-	"description": "A browser music studio for making songs with kids: drums, synths, recordings, karaoke, phones as mics and pads",
+	"description": "A browser music studio for making songs with whoever is around: drums, synths, recordings, karaoke, phones as mics and pads",
 	"keywords": [
 		"daw",
 		"music",
 		"web-audio",
 		"midi",
 		"karaoke",
-		"kids",
+		"arcade",
 		"bun"
 	],
 	"author": "justfatlard (https://github.com/fatlard1993)",
