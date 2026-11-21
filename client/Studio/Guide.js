@@ -323,7 +323,7 @@ export default class Guide extends Panel {
 		if (!track || this.making || !description) return;
 		this.making = true;
 		this.sync();
-		let made = false;
+		let made;
 		try {
 			made =
 				step.part === 'drums'
