@@ -22,7 +22,7 @@ import { ensureCertificate } from './certificate';
 import { generator } from './generate';
 import { hostGuard } from './hosts';
 import live, { lanAddresses } from './live';
-import { loadPasscode, oneAddress, passcodeGate } from './passcode';
+import { loadPasscode, loadSecret, oneAddress, passcodeGate } from './passcode';
 
 handleExit();
 
@@ -173,7 +173,7 @@ const knownHost = hostGuard({
 });
 
 const passcode = loadPasscode(options.data, options.passcode);
-const gate = passcodeGate({ passcode, ownAddresses: lanAddresses });
+const gate = passcodeGate({ passcode, secret: loadSecret(options.data), ownAddresses: lanAddresses });
 const canonical = oneAddress({ port: options.port, securePort: options.securePort, ownAddresses: lanAddresses });
 
 const app = {

@@ -2,6 +2,7 @@ module.exports = {
 	skipWords: [
 		'adawable',
 		'elevenlabs',
+		'hmac',
 		'hiphop',
 		'synthwave',
 		'theremin',
