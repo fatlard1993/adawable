@@ -282,3 +282,52 @@ describe('count-in', () => {
 		expect(engine.buses.size).toBe(0);
 	});
 });
+
+describe('latency', () => {
+	class HintedContext extends FakeAudioContext {
+		constructor({ latencyHint }) {
+			super();
+			this.latencyHint = latencyHint;
+		}
+
+		close() {
+			this.closed = true;
+		}
+	}
+
+	test('buffers roomily to play, tightly while recording or listening to a mic, and keeps playing across the swap', async () => {
+		global.AudioContext = HintedContext;
+		const engine = new Engine();
+		const mic = createTrack({ kind: 'audio' });
+		const song = { ...createSong(), loop: { on: true, start: 0, end: 2 } };
+		song.tracks.push(mic);
+		engine.setSong(song);
+		const playing = engine.context;
+		expect(playing.latencyHint).toBe('playback');
+
+		await engine.play(0);
+		playing.currentTime = 1;
+		engine.tick();
+		const step = engine.currentStep();
+
+		await engine.setRecording(true);
+		const recording = engine.context;
+		expect(recording.latencyHint).toBe('balanced');
+		expect(playing.closed).toBe(true);
+		expect(engine.playing).toBe(true);
+		expect(engine.position).toBe(Math.floor(step));
+
+		await engine.setRecording(false);
+		expect(engine.context.latencyHint).toBe('playback');
+		expect(recording.closed).toBe(true);
+
+		mic.armed = true;
+		engine.routeInputs();
+		expect(engine.context.latencyHint).toBe('balanced');
+		mic.armed = false;
+		mic.monitor = true;
+		engine.routeInputs();
+		expect(engine.context.latencyHint).toBe('balanced');
+		engine.stop();
+	});
+});

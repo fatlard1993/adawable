@@ -32,6 +32,7 @@ export default {
 			return;
 		}
 
+		await this.engine.setRecording(true);
 		let captures = [];
 		if (armed.length) {
 			try {
@@ -43,6 +44,7 @@ export default {
 					}),
 				);
 			} catch (error) {
+				this.engine.setRecording(false);
 				new Notify({ intent: 'danger', content: `Couldn't start recording: ${error.message}` });
 				return;
 			}
@@ -72,8 +74,16 @@ export default {
 	async onStop() {
 		this.lineWrites = null;
 		const take = this.take;
+		const { context } = this.engine;
+		const heard = (context.outputLatency || 0) + (context.baseLatency || 0);
+		const recordings = (take?.captures || []).map(({ trackId, capture }) => {
+			const result = capture.stop();
+			capture.disconnect();
+			return result && { trackId, ...result };
+		});
 		this.recording = false;
 		this.take = null;
+		this.engine.setRecording(false);
 		if (this.autoArmed) {
 			const track = findTrack(this.song, this.autoArmed);
 			if (track) track.armed = false;
@@ -83,14 +93,8 @@ export default {
 		}
 		this.transport.sync();
 		for (const key of this.heldNotes.keys()) this.endNote(key);
-		if (!take?.captures?.length) return;
+		if (!recordings.length) return;
 
-		const context = this.engine.context;
-		const recordings = take.captures.map(({ trackId, capture }) => {
-			const result = capture.stop();
-			capture.disconnect();
-			return result && { trackId, ...result };
-		});
 		const empty = recordings.filter(each => !each).length;
 		if (empty)
 			this.complain(
@@ -101,11 +105,7 @@ export default {
 		await this.saveTakes(recordings.filter(Boolean), {
 			start: take.startStep / STEPS_PER_BAR,
 			songAt: take.songAt,
-			latency:
-				(context.outputLatency || 0) +
-				(context.baseLatency || 0) +
-				this.gear.inputLatency +
-				this.gear.settings.offsetMs / 1000,
+			latency: heard + this.gear.inputLatency + this.gear.settings.offsetMs / 1000,
 			loop: take.loop,
 			mode: take.mode,
 			replace: take.replace,

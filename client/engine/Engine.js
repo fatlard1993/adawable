@@ -62,10 +62,21 @@ export default class Engine extends EventTarget {
 	buses = new Map();
 	midiOut = null;
 	clock = false;
+	recording = false;
+
+	/**
+	 * How much sound the audio thread keeps queued: little while recording or listening to a microphone, so what's
+	 * heard stays close to what's sung and played; otherwise enough to ride out a busy computer without crackling
+	 */
+	get latencyHint() {
+		const listening = this.song?.tracks.some(track => track.kind === 'audio' && (track.armed || track.monitor));
+		return this.recording || listening ? 'balanced' : 'playback';
+	}
 
 	get context() {
 		if (!this._context) {
-			this._context = new AudioContext({ latencyHint: 'balanced' });
+			this.contextHint = this.latencyHint;
+			this._context = new AudioContext({ latencyHint: this.contextHint });
 			this.graph = new Graph(this._context);
 			if (this.song) this.graph.sync(this.song);
 			this.graph.loadVoice().then(() => this.song && this.graph.sync(this.song));
@@ -77,6 +88,33 @@ export default class Engine extends EventTarget {
 		this.song = song;
 		this.graph?.sync(song);
 		this.routeInputs();
+	}
+
+	setRecording(on) {
+		this.recording = on;
+		return this.fitLatency();
+	}
+
+	/**
+	 * Swaps in a new audio context when the latency wanted changes, since a context's is fixed when it's made:
+	 * playback carries on from where it was, on the same input and speakers
+	 */
+	fitLatency() {
+		if (!this._context || this.contextHint === this.latencyHint) return;
+		const old = this._context;
+		const wasPlaying = this.playing;
+		const step = this.currentStep();
+		const stream = this.input?.source.mediaStream;
+		this.stop({ restart: wasPlaying });
+		for (const key of [...this.held.keys()]) this.release(key);
+		this.setInput(null);
+		this._context = null;
+		this.graph = null;
+		this.buses = new Map();
+		old.close();
+		if (old.sinkId) this.context.setSinkId?.(old.sinkId).catch(() => {});
+		if (stream) this.setInput(stream);
+		if (wasPlaying) return this.play(step);
 	}
 
 	async resume() {
@@ -426,6 +464,7 @@ export default class Engine extends EventTarget {
 	}
 
 	routeInputs() {
+		this.fitLatency();
 		if (!this.input || !this.graph) return;
 		const { splitter, channels } = this.input;
 		const context = this.context;
