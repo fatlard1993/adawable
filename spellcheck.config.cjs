@@ -129,6 +129,13 @@ module.exports = {
 		'tmpdir',
 		'utf',
 		'xml',
+		'autoplay',
+		'renderer',
+		'backgrounding',
+		'pageerror',
+		'goto',
+		'networkidle2',
+		'Theo',
 	],
 	skipIfMatch: ['^IPv4$'],
 };
