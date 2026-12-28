@@ -63,6 +63,19 @@ describe('the song list', () => {
 });
 
 describe('backups from the song list', () => {
+	test('the Backup button is in the bar, and opens the nightly backups', async () => {
+		const { default: SongList } = await import('./SongList');
+		const list = new SongList({ appendTo: document.body });
+		const button = [...document.querySelectorAll('button')].find(each => each.textContent.includes('Backup'));
+		expect(button).toBeDefined();
+		button.click();
+		await waitFor(() => document.body.textContent.includes('No nightly backups yet'));
+		expect(document.body.textContent).toContain('Download a backup now');
+		// Inside the button, its click would open the menu again behind the file picker
+		expect(button.contains(list.restoreInput.elem)).toBe(false);
+		list.destroy();
+	});
+
 	test('restoring says what came back and what was already here', async () => {
 		const { default: SongList } = await import('./SongList');
 		global.fetch = async url => {

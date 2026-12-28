@@ -234,7 +234,7 @@ export default class SongList extends View {
 			style: { display: 'none' },
 			'aria-label': 'Backup file',
 			onFiles: ([file]) => file && this.restore(file),
-			appendTo: backupButton,
+			appendTo: this,
 		});
 		this.backupMenu = new ContextMenu({ items: [] });
 		this.addCleanup('backupMenu', () => this.backupMenu.destroy());
@@ -252,6 +252,7 @@ export default class SongList extends View {
 					tooltip: false,
 				}),
 				openButton,
+				backupButton,
 				new Button({
 					icon: 'compact-disc',
 					textContent: 'New album',
