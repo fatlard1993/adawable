@@ -84,7 +84,7 @@ The README is the front page and `docs/` the reference, a file to an area. Both 
 
 `bun run build:site` builds it into `site/build`, plain files that any web server can serve. `.github/workflows/site.yml` builds and publishes it on each push that changes the docs. The pages follow the order of the README's Learn more list.
 
-Link between docs by their `.md` paths. Those work on GitHub, and the build points them at the site's pages. A test checks that every link, heading and picture named is there.
+Link between docs by their `.md` paths. Those work on GitHub, and the build points them at the site's pages. A link to a page, section or picture that is not there fails the build, and the tests run one.
 
 ### The pictures
 
