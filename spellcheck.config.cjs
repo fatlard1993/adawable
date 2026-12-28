@@ -136,6 +136,11 @@ module.exports = {
 		'goto',
 		'networkidle2',
 		'Theo',
+		'favicon',
+		'gfm',
+		'llms',
+		'og',
+		'sitemap',
 	],
 	skipIfMatch: ['^IPv4$'],
 };

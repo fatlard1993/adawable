@@ -41,6 +41,7 @@
 		"dev": "NODE_ENV=development bun --hot server/index.js",
 		"demo": "bun scripts/demo.js",
 		"screenshots": "bun scripts/screenshots.js",
+		"build:site": "bun scripts/buildSite.js",
 		"test": "bun test",
 		"lint": "bun --bun eslint",
 		"lint:fix": "bun --bun eslint --fix",
@@ -73,6 +74,7 @@
 		"eslint-plugin-write-good-comments": "^0.2.0",
 		"globals": "^17.7.0",
 		"happy-dom": "^21.0.4",
+		"marked": "^18.2.0",
 		"prettier": "3.9.5",
 		"puppeteer-core": "^25.17.0"
 	}
