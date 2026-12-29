@@ -76,7 +76,7 @@
 		"eslint-plugin-write-good-comments": "^0.2.0",
 		"globals": "^17.7.0",
 		"happy-dom": "^21.0.4",
-		"lldtdd": "^0.3.0",
+		"lldtdd": "^0.4.1",
 		"marked": "^18.2.0",
 		"prettier": "3.9.5",
 		"puppeteer-core": "^25.17.0"

@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 
 const documents = readdirSync(import.meta.dir).filter(name => name.endsWith('.lld.md'));
 
-// lldtdd reads one path and ignores any after it, so each document is a run of its own
+// A run to each document, so a rule that breaks is named by the test that fails
 const run = async name => {
 	const root = path.join(import.meta.dir, '..');
 	const lldtdd = path.join(root, 'node_modules/.bin/lldtdd');

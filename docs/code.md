@@ -32,7 +32,7 @@ The pre-push hook, set up by `bun install`, runs lint and the tests. CI runs the
 | `backups.lld.md`   | the nightly backup, and a restore that only adds                                      |
 | `passcode.lld.md`  | who is asked for it, and how guessing is slowed                                       |
 
-Change the rule and its document in the same commit, and say there why. `bun run lld lld/takes.lld.md` runs one, and it takes one at a time: a second path is ignored. It also breaks the code in small ways and lists what no claim noticed, which is a question, not a failure. `lld/standIns.js` is what the claims run against in place of a browser, a disk of songs and a phone.
+Change the rule and its document in the same commit, and say there why. `bun run lld lld/takes.lld.md` runs one, and `bun run lld` all of them. It also breaks the code in small ways and lists what no claim noticed, which is a question, not a failure. `lld/standIns.js` is what the claims run against in place of a browser, a disk of songs and a phone.
 
 ## Where things are
 
