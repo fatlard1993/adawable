@@ -18,7 +18,8 @@ export default {
 	/**
 	 * Saves the song over the version this screen last saw. When another screen saved in between, nothing is
 	 * overwritten until someone picks which to keep; a save that fails for any other reason tries again shortly.
-	 * One save goes at a time: changes made while one is on its way go in the next, over the version it brings back.
+	 * A save nobody heard back about may have landed all the same: when the version in the way is one of those, it's
+	 * this screen's own and the next goes over it. One save goes at a time: changes made while one is on its way go in the next, over the version it brings back.
 	 */
 	async flush({ force = false } = {}) {
 		clearTimeout(this.saveTimer);
@@ -42,10 +43,16 @@ export default {
 
 	async sendSave(force) {
 		const body = { song: this.song, updated: Date.now(), ...(!force && { _v: this.record._v }) };
-		this.sending = body.updated;
-		const { kept } = this;
+		const { kept, unanswered = [] } = this;
+		this.unanswered = [...unanswered, body.updated];
 		const result = await updateSong(this.record.id, { body, onConflict: () => undefined });
-		if (result.conflict) return this.showConflict(result.conflict.current);
+		if (result.conflict) {
+			const { current } = result.conflict;
+			this.unanswered = [];
+			if (!unanswered.includes(current.updated)) return this.showConflict(current);
+			this.record._v = current._v;
+			return this.sendSave();
+		}
 		this.failing = result.status === 'error';
 		if (this.failing) {
 			if (!this.saveFailed)
@@ -58,6 +65,7 @@ export default {
 			this.saveTimer = setTimeout(() => this.flush(), SAVE_RETRY);
 			return;
 		}
+		this.unanswered = [];
 		this.record._v = result.body?._v ?? this.record._v;
 		this.saveFailed?.close();
 		if (kept && kept === this.kept) this.dropKept();
@@ -95,13 +103,10 @@ export default {
 		this.restore({ ...createSong(), tracks: [], ...record.song });
 	},
 
-	/** Leaves the song in this browser for the next time it's opened here; `sending` is the save still unanswered */
+	/** Leaves the song in this browser for the next time it's opened here */
 	keep(save) {
 		try {
-			localStorage.setItem(
-				unsavedKey(this.record.id),
-				JSON.stringify({ ...save, sending: this.saving ? this.sending : null }),
-			);
+			localStorage.setItem(unsavedKey(this.record.id), JSON.stringify({ ...save, unanswered: this.unanswered }));
 			this.kept = save.updated;
 		} catch {
 			// Storage is full or turned off: there is nowhere left to put it
@@ -117,10 +122,10 @@ export default {
 	pickUpKept() {
 		const stored = localStorage.getItem(unsavedKey(this.record.id));
 		if (!stored) return;
-		const { song, updated, _v, sending } = JSON.parse(stored);
+		const { song, updated, _v, unanswered } = JSON.parse(stored);
 		this.kept = updated;
 		const current = this.record;
-		const unchanged = current._v === _v || (sending && current.updated === sending);
+		const unchanged = current._v === _v || unanswered?.includes(current.updated);
 		if (!unchanged) {
 			this.record = { ...current, _v };
 			this.showConflict(current);
@@ -143,7 +148,11 @@ export default {
 			const save = { song: this.song, updated: Date.now(), _v: this.record._v };
 			const body = JSON.stringify(save);
 			const tooLong = new TextEncoder().encode(body).length > KEEPALIVE_LIMIT;
-			if (this.saving || this.failing || this.conflict || tooLong) return this.keep(save);
+			if (this.saving || this.failing || this.conflict || tooLong) {
+				this.saveAgain = false;
+				this.keep(save);
+				return;
+			}
 			// eslint-disable-next-line vbc/overlay.request-result -- sent as the page closes; nothing is left to show a failure on
 			fetch(`/api/songs/${this.record.id}`, {
 				method: 'PATCH',

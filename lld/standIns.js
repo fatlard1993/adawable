@@ -67,7 +67,7 @@ export const listen = (engine, until) => {
 
 let unhook = [];
 
-/** One song in a versioned store like the server's, answering every screen's saves; `sent` is each save's body */
+/** One song in a versioned store like the server's, answering every screen's saves; `sent` is each save's body, `deaf` loses the answers */
 export const library = async () => {
 	unhook.forEach(cleanup => cleanup());
 	unhook = [];
@@ -81,6 +81,7 @@ export const library = async () => {
 	const shelf = {
 		sent: [],
 		broken: false,
+		deaf: false,
 		answering: null,
 		get song() {
 			return store.read({ id }).song;
@@ -95,6 +96,7 @@ export const library = async () => {
 			({ current }) => Response.json({ error: 'Changed', _conflict: true, current }, { status: 409 }),
 		);
 		await shelf.answering;
+		if (shelf.deaf) throw new TypeError('Failed to fetch');
 		return answer;
 	};
 	/** A screen with the song open, saving the way `saving` does */
