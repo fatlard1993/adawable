@@ -9,3 +9,7 @@ build/
 *.log
 
 .vscode
+
+# lldtdd scratch, cleaned on exit unless the run is killed
+.lldtdd-mut-*
+.lldtdd-tmp/

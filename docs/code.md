@@ -10,6 +10,7 @@ It's built with [Bun](https://bun.sh), Web Audio and Web MIDI, on [@vanilla-bean
 bun install
 bun run dev      # http://localhost:8036, rebuilds as you edit
 bun test         # the logic, against stand-ins for Web Audio and the page
+bun run lld      # the design documents, and what they don't notice
 bun run lint
 bun run format
 ```
@@ -17,6 +18,16 @@ bun run format
 The dev server uses the same `~/.adawable` as the real one. Add `--data <folder>` to keep your songs out of it.
 
 The pre-push hook, set up by `bun install`, runs lint and the tests. CI runs them too, and the build.
+
+## The rules, and why
+
+`lld/` holds design documents: what a part of the studio does, why it's that way, and a check under each claim that runs against the code. They are written for [lldtdd](https://fatlard1993.github.io/lldtdd/), and `bun test` runs every one.
+
+| Document      | What it settles                     |
+| ------------- | ----------------------------------- |
+| `undo.lld.md` | what undo keeps, and when redo ends |
+
+Change the rule and its document in the same commit, and say there why. `bun run lld lld/undo.lld.md` runs one, and it takes one at a time: a second path is ignored. It also breaks the code in small ways and lists what no claim noticed, which is a question, not a failure. `lld/standIns.js` is what the claims run against in place of a browser, a disk of songs and a phone.
 
 ## Where things are
 

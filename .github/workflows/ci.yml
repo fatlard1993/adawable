@@ -1,5 +1,5 @@
 # The shared CI for a VBC app (from vanilla-bean-components' templates/ci.yml): the same gates as the pre-push hook,
-# for pushes that skipped it. adawable has no .lld.md documents, so the lld steps are left out.
+# for pushes that skipped it. The design documents run inside `bun test`, from lld/documents.test.js.
 name: CI
 
 on:
@@ -23,6 +23,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun test
+      - run: bun run lld:lint
       - run: bun run build
       # Checked, not fixed: what the build changed is what the push left unformatted
       - run: git diff --exit-code

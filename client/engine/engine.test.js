@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test';
 import { FakeAudioContext, FakeOfflineAudioContext } from '../testing/fakeAudio';
 import Engine from './Engine';
 import Graph from './Graph';
-import History from './history';
 import { DRUM_KITS, SYNTHS, playNote } from './instruments';
 import { keyToPitch } from './keyboard';
 import { inScale, noteName, scalePitches, STEPS_PER_BAR } from './music';
@@ -112,35 +111,6 @@ describe('schedule', () => {
 		expect(nextStep(song, 5, 8)).toEqual({ step: 6, jumped: false });
 		song.loop.on = false;
 		expect(nextStep(song, 8 * 16 - 1, 8)).toBeNull();
-	});
-});
-
-describe('history', () => {
-	test('undoes and redoes snapshots', () => {
-		const history = new History();
-		history.record({ n: 1 });
-		const undone = history.undo({ n: 2 });
-		expect(undone).toEqual({ n: 1 });
-		expect(history.redo(undone)).toEqual({ n: 2 });
-		expect(history.redo({ n: 2 })).toBeNull();
-	});
-
-	test('withdrawing a record that changed nothing gives redo back', () => {
-		const history = new History();
-		history.record({ n: 1 });
-		history.undo({ n: 2 });
-		history.record({ n: 1 });
-		history.withdraw();
-		expect(history.canRedo).toBe(true);
-		expect(history.undoStack).toEqual([]);
-	});
-
-	test('a new change clears redo', () => {
-		const history = new History();
-		history.record({ n: 1 });
-		history.undo({ n: 2 });
-		history.record({ n: 3 });
-		expect(history.canRedo).toBe(false);
 	});
 });
 

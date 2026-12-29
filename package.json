@@ -43,6 +43,8 @@
 		"screenshots": "bun scripts/screenshots.js",
 		"build:site": "bun scripts/buildSite.js",
 		"test": "bun test",
+		"lld": "lldtdd run",
+		"lld:lint": "lldtdd lint",
 		"lint": "bun --bun eslint",
 		"lint:fix": "bun --bun eslint --fix",
 		"format": "bun run lint:fix && bun --bun prettier --write .",
@@ -74,6 +76,7 @@
 		"eslint-plugin-write-good-comments": "^0.2.0",
 		"globals": "^17.7.0",
 		"happy-dom": "^21.0.4",
+		"lldtdd": "^0.3.0",
 		"marked": "^18.2.0",
 		"prettier": "3.9.5",
 		"puppeteer-core": "^25.17.0"
