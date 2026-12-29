@@ -168,7 +168,6 @@ export const studio = async ({ songs = {}, sounds = {}, recordings = {} } = {}) 
 export const night = async (nightlyBackups, home, day, hour = 3, keep = 7) => {
 	const nightly = nightlyBackups({
 		db: home.db,
-		dbPath: home.db.path,
 		audioFolder: home.audioFolder,
 		folder: home.backups,
 		keep,

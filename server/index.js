@@ -154,7 +154,6 @@ const backupRoutes = async request => {
 if (options.backupHour >= 0) {
 	const nightly = nightlyBackups({
 		db,
-		dbPath: db.path,
 		audioFolder,
 		folder: backupFolder,
 		hour: options.backupHour,

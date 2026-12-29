@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { mkdtempSync, readFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, test } from 'bun:test';
@@ -69,12 +69,10 @@ describe('backups', () => {
 	test('the nights are listed newest first, each the size of its songs and recordings together', async () => {
 		const live = studio();
 		await Bun.write(path.join(live.audioFolder, 'take1'), new Uint8Array(4096));
-		const dbPath = path.join(live.folder, 'songs.json');
 		const folder = path.join(live.folder, 'backups');
 		for (const day of [14, 15]) {
-			writeFileSync(dbPath, `{"day":${day}}`);
 			await Bun.write(path.join(live.audioFolder, `new${day}`), new Uint8Array([1]));
-			const nightly = nightlyBackups({ ...live, dbPath, folder, hour: 3, now: () => new Date(2026, 10, day, 4) });
+			const nightly = nightlyBackups({ ...live, folder, hour: 3, now: () => new Date(2026, 10, day, 4) });
 			nightly.stop();
 			await nightly.run();
 		}

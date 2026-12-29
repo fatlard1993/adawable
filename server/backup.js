@@ -192,16 +192,16 @@ const keepRecording = (from, to) => {
 	}
 };
 
-/** What the studio holds right now, cheaply: when it was saved and which recordings it has */
-const fingerprint = ({ dbPath, audioFolder }) =>
-	`${existsSync(dbPath) ? statSync(dbPath).mtimeMs : 0}:${recordingsIn(audioFolder).join(',')}`;
+/** What the studio holds right now, short enough to compare: its songs, albums and sounds, and which recordings it has */
+const fingerprint = ({ db, audioFolder }) =>
+	Bun.hash(JSON.stringify([contentsOf(db), recordingsIn(audioFolder).sort()])).toString(36);
 
 /**
  * A backup each night at `hour`, or within the hour after the computer wakes if it slept through it. Each night is a
  * small snapshot of the songs, albums and sounds; every recording is kept once, beside them, however many nights use
  * it. A night with nothing new is skipped; past `keep` nights the oldest go, with recordings no remaining night uses.
  */
-export const nightlyBackups = ({ db, dbPath, audioFolder, folder, hour = 3, keep = 7, now = () => new Date() }) => {
+export const nightlyBackups = ({ db, audioFolder, folder, hour = 3, keep = 7, now = () => new Date() }) => {
 	const newestFingerprint = () => {
 		if (!existsSync(folder)) return null;
 		const newest = readdirSync(folder)
@@ -226,7 +226,7 @@ export const nightlyBackups = ({ db, dbPath, audioFolder, folder, hour = 3, keep
 		const today = now();
 		const name = snapshotName(today);
 		if (today.getHours() < hour || existsSync(path.join(folder, name))) return null;
-		const current = fingerprint({ dbPath, audioFolder });
+		const current = fingerprint({ db, audioFolder });
 		if (current === newestFingerprint()) return null;
 
 		const kept = path.join(folder, KEPT_RECORDINGS);
