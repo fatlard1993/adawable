@@ -5,6 +5,7 @@ import {
 	mkdirSync,
 	readFileSync,
 	readdirSync,
+	renameSync,
 	statSync,
 	unlinkSync,
 	writeFileSync,
@@ -147,35 +148,54 @@ export const backupName = (date = new Date()) => `adawable-${day(date)}.adawable
 
 const snapshotName = date => `adawable-${day(date)}.json`;
 
-const readSnapshot = (folder, name) => JSON.parse(readFileSync(path.join(folder, name), 'utf8'));
+/** A night's snapshot, or null when there is none or it was cut short */
+const readSnapshot = (folder, name) => {
+	try {
+		return JSON.parse(readFileSync(path.join(folder, name), 'utf8'));
+	} catch (error) {
+		if (error instanceof SyntaxError || error.code === 'ENOENT') return null;
+		throw error;
+	}
+};
 
-/** The nightly backups, newest first, each with the size its download will be */
-export const listBackups = folder => {
-	if (!existsSync(folder)) return [];
-	const kept = path.join(folder, KEPT_RECORDINGS);
-	return readdirSync(folder)
+/** The nights that can be read, newest first */
+const nightsIn = folder =>
+	(existsSync(folder) ? readdirSync(folder) : [])
 		.filter(name => SNAPSHOT.test(name))
 		.sort()
 		.reverse()
-		.map(name => {
-			const snapshot = readSnapshot(folder, name);
-			const recordings = snapshot.files.reduce(
-				(total, id) => total + (existsSync(path.join(kept, id)) ? statSync(path.join(kept, id)).size : 0),
-				0,
-			);
-			return {
-				name: name.replace(/\.json$/, '.adawable-backup'),
-				size: statSync(path.join(folder, name)).size + recordings,
-				made: snapshot.made,
-			};
-		});
+		.map(name => ({ name, snapshot: readSnapshot(folder, name) }))
+		.filter(({ snapshot }) => snapshot);
+
+/** Writes a file under another name and gives it its own once it's on the disk, so a power failure never leaves half */
+const writeWhole = (file, text) => {
+	const partial = `${file}.partial`;
+	writeFileSync(partial, text, { flush: true });
+	renameSync(partial, file);
+};
+
+/** The nightly backups, newest first, each with the size its download will be */
+export const listBackups = folder => {
+	const kept = path.join(folder, KEPT_RECORDINGS);
+	return nightsIn(folder).map(({ name, snapshot }) => {
+		const recordings = snapshot.files.reduce(
+			(total, id) => total + (existsSync(path.join(kept, id)) ? statSync(path.join(kept, id)).size : 0),
+			0,
+		);
+		return {
+			name: name.replace(/\.json$/, '.adawable-backup'),
+			size: statSync(path.join(folder, name)).size + recordings,
+			made: snapshot.made,
+		};
+	});
 };
 
 /** A nightly backup as the same single file a download-now gives, put together from its snapshot and the kept recordings */
 export const nightlyStream = (folder, name) => {
 	const snapshotFile = name.replace(/\.adawable-backup$/, '.json');
-	if (!SNAPSHOT.test(snapshotFile) || !existsSync(path.join(folder, snapshotFile))) return null;
-	const { made, files, fingerprint: _, ...contents } = readSnapshot(folder, snapshotFile);
+	const snapshot = SNAPSHOT.test(snapshotFile) && readSnapshot(folder, snapshotFile);
+	if (!snapshot) return null;
+	const { made, files, fingerprint: _, ...contents } = snapshot;
 	return streamBackup({ contents, made, ids: files, folder: path.join(folder, KEPT_RECORDINGS) });
 };
 
@@ -202,22 +222,10 @@ const fingerprint = ({ db, audioFolder }) =>
  * it. A night with nothing new is skipped; past `keep` nights the oldest go, with recordings no remaining night uses.
  */
 export const nightlyBackups = ({ db, audioFolder, folder, hour = 3, keep = 7, now = () => new Date() }) => {
-	const newestFingerprint = () => {
-		if (!existsSync(folder)) return null;
-		const newest = readdirSync(folder)
-			.filter(name => SNAPSHOT.test(name))
-			.sort()
-			.at(-1);
-		return newest ? readSnapshot(folder, newest).fingerprint : null;
-	};
-
 	const prune = () => {
-		const snapshots = readdirSync(folder)
-			.filter(name => SNAPSHOT.test(name))
-			.sort()
-			.reverse();
-		for (const old of snapshots.slice(keep)) unlinkSync(path.join(folder, old));
-		const used = new Set(snapshots.slice(0, keep).flatMap(name => readSnapshot(folder, name).files));
+		const nights = nightsIn(folder);
+		for (const { name } of nights.slice(keep)) unlinkSync(path.join(folder, name));
+		const used = new Set(nights.slice(0, keep).flatMap(({ snapshot }) => snapshot.files));
 		const kept = path.join(folder, KEPT_RECORDINGS);
 		for (const id of recordingsIn(kept)) if (!used.has(id)) unlinkSync(path.join(kept, id));
 	};
@@ -225,15 +233,15 @@ export const nightlyBackups = ({ db, audioFolder, folder, hour = 3, keep = 7, no
 	const run = async () => {
 		const today = now();
 		const name = snapshotName(today);
-		if (today.getHours() < hour || existsSync(path.join(folder, name))) return null;
+		if (today.getHours() < hour || readSnapshot(folder, name)) return null;
 		const current = fingerprint({ db, audioFolder });
-		if (current === newestFingerprint()) return null;
+		if (current === nightsIn(folder)[0]?.snapshot.fingerprint) return null;
 
 		const kept = path.join(folder, KEPT_RECORDINGS);
 		mkdirSync(kept, { recursive: true });
 		const files = recordingsIn(audioFolder);
 		for (const id of files) keepRecording(path.join(audioFolder, id), path.join(kept, id));
-		writeFileSync(
+		writeWhole(
 			path.join(folder, name),
 			JSON.stringify({ made: today.getTime(), fingerprint: current, ...contentsOf(db), files }),
 		);
