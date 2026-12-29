@@ -586,33 +586,6 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
-	test('a save on its way holds the next one back, so one screen never conflicts with itself', async () => {
-		const studio = await open();
-		let answer;
-		const sent = [];
-		global.fetch = async (url, options = {}) => {
-			if (options.method === 'PATCH') {
-				sent.push(JSON.parse(options.body)._v);
-				await new Promise(resolve => (answer = resolve));
-				const v = sent.length + 1;
-				return new Response(JSON.stringify({ ...record, _v: v }), { headers: { 'content-type': 'application/json' } });
-			}
-			return new Response(JSON.stringify(record), { headers: { 'content-type': 'application/json' } });
-		};
-		studio.record._v = 1;
-		const first = studio.flush();
-		await waitFor(() => sent.length === 1);
-		studio.change(song => (song.bpm = 123));
-		studio.flush();
-		expect(sent).toHaveLength(1);
-		answer();
-		await first;
-		await waitFor(() => sent.length === 2);
-		expect(sent).toEqual([1, 2]);
-		answer();
-		studio.destroy();
-	});
-
 	test("a take sung on a phone lands on the singer's own track, lined up", async () => {
 		const studio = await open();
 		studio.engine.loadAudio = async () => ({ duration: 9 });
@@ -867,31 +840,11 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
-	test('a save that finds the song changed elsewhere asks before overwriting', async () => {
+	test("taking the other screen's song puts it on this page, and undo brings this one's back", async () => {
 		const studio = await open();
-		studio.record._v = 3;
-		const sent = [];
-		global.fetch = async (url, options = {}) => {
-			if (options.method === 'PATCH') {
-				sent.push(JSON.parse(options.body));
-				if (sent.length === 1)
-					return Response.json(
-						{ error: 'Changed', _conflict: true, current: { ...record, _v: 4, song: { ...record.song, bpm: 140 } } },
-						{ status: 409 },
-					);
-				return Response.json({ ...record, _v: 5 });
-			}
-			return Response.json({});
-		};
 		studio.change(song => (song.bpm = 90));
-		await studio.flush();
-		expect(sent[0]._v).toBe(3);
-		expect(studio.conflict._v).toBe(4);
-		await studio.flush();
-		expect(sent).toHaveLength(1);
-		studio.adopt(studio.conflict);
+		studio.adopt({ ...record, _v: 4, song: { ...record.song, bpm: 140 } });
 		expect(studio.song.bpm).toBe(140);
-		expect(studio.record._v).toBe(4);
 		studio.undo();
 		expect(studio.song.bpm).toBe(90);
 		studio.destroy();

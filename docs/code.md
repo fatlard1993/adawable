@@ -28,6 +28,7 @@ The pre-push hook, set up by `bun install`, runs lint and the tests. CI runs the
 | `transport.lld.md` | the clock, the loop, stopping, the count-in, and how much sound is queued             |
 | `takes.lld.md`     | what a take is, and why trimming, splitting and re-recording never change a recording |
 | `undo.lld.md`      | what undo keeps, and when redo ends                                                   |
+| `saving.lld.md`    | saving as you go, and two screens changing one song                                   |
 
 Change the rule and its document in the same commit, and say there why. `bun run lld lld/takes.lld.md` runs one, and it takes one at a time: a second path is ignored. It also breaks the code in small ways and lists what no claim noticed, which is a question, not a failure. `lld/standIns.js` is what the claims run against in place of a browser, a disk of songs and a phone.
 
