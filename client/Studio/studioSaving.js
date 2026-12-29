@@ -4,7 +4,9 @@ import { createSong } from '../engine/song';
 
 const SAVE_DELAY = 800;
 const SAVE_RETRY = 5000;
-const KEEPALIVE_LIMIT = 60000;
+const KEEPALIVE_LIMIT = 60000; // bytes, inside the 64KB browsers allow
+
+const unsavedKey = id => `adawable.unsaved.${id}`;
 
 /** Saving: as you go, on leaving, and when another screen changed the song too */
 export default {
@@ -40,9 +42,12 @@ export default {
 
 	async sendSave(force) {
 		const body = { song: this.song, updated: Date.now(), ...(!force && { _v: this.record._v }) };
+		this.sending = body.updated;
+		const { kept } = this;
 		const result = await updateSong(this.record.id, { body, onConflict: () => undefined });
 		if (result.conflict) return this.showConflict(result.conflict.current);
-		if (result.status === 'error') {
+		this.failing = result.status === 'error';
+		if (this.failing) {
 			if (!this.saveFailed)
 				this.saveFailed = new Notify({
 					intent: 'danger',
@@ -55,6 +60,7 @@ export default {
 		}
 		this.record._v = result.body?._v ?? this.record._v;
 		this.saveFailed?.close();
+		if (kept && kept === this.kept) this.dropKept();
 	},
 
 	showConflict(current) {
@@ -83,19 +89,61 @@ export default {
 	/** Takes the other screen's version of the song; undo still brings this screen's back */
 	adopt(record) {
 		this.conflict = null;
+		this.dropKept();
 		this.checkpoint();
 		this.record = { ...this.record, ...record };
 		this.restore({ ...createSong(), tracks: [], ...record.song });
 	},
 
-	/** Saves when the page is hidden, and tries once more as it closes, so the last edits aren't lost */
+	/** Leaves the song in this browser for the next time it's opened here; `sending` is the save still unanswered */
+	keep(save) {
+		try {
+			localStorage.setItem(
+				unsavedKey(this.record.id),
+				JSON.stringify({ ...save, sending: this.saving ? this.sending : null }),
+			);
+			this.kept = save.updated;
+		} catch {
+			// Storage is full or turned off: there is nowhere left to put it
+		}
+	},
+
+	dropKept() {
+		this.kept = null;
+		localStorage.removeItem(unsavedKey(this.record.id));
+	},
+
+	/** Takes up what an earlier page couldn't save before it closed, asking first if the song has changed since */
+	pickUpKept() {
+		const stored = localStorage.getItem(unsavedKey(this.record.id));
+		if (!stored) return;
+		const { song, updated, _v, sending } = JSON.parse(stored);
+		this.kept = updated;
+		const current = this.record;
+		const unchanged = current._v === _v || (sending && current.updated === sending);
+		if (!unchanged) {
+			this.record = { ...current, _v };
+			this.showConflict(current);
+		}
+		this.checkpoint();
+		this.restore({ ...createSong(), tracks: [], ...song });
+		this.save();
+	},
+
+	/**
+	 * Saves when the page is hidden, and once more as it closes. A closing page can't hear an answer, so when that
+	 * last save might not land (another is on its way, the server is failing, a question is open, or the song is too
+	 * long for a request that outlives the page) the song is kept in this browser instead.
+	 */
 	wireSaving() {
 		const leaving = () => {
-			if ((!this.saveTimer && !this.saving) || this.conflict) return;
+			if (!this.saveTimer && !this.saving && !this.conflict) return;
 			clearTimeout(this.saveTimer);
 			this.saveTimer = null;
-			const body = JSON.stringify({ song: this.song, updated: Date.now(), _v: this.record._v });
-			if (body.length > KEEPALIVE_LIMIT) return;
+			const save = { song: this.song, updated: Date.now(), _v: this.record._v };
+			const body = JSON.stringify(save);
+			const tooLong = new TextEncoder().encode(body).length > KEEPALIVE_LIMIT;
+			if (this.saving || this.failing || this.conflict || tooLong) return this.keep(save);
 			// eslint-disable-next-line vbc/overlay.request-result -- sent as the page closes; nothing is left to show a failure on
 			fetch(`/api/songs/${this.record.id}`, {
 				method: 'PATCH',
@@ -105,10 +153,13 @@ export default {
 			}).catch(() => {});
 		};
 		const hidden = () => document.visibilityState === 'hidden' && this.saveTimer && this.flush();
+		const back = () => this.kept && this.save();
 		window.addEventListener('pagehide', leaving);
+		window.addEventListener('pageshow', back);
 		document.addEventListener('visibilitychange', hidden);
 		this.addCleanup('saving', () => {
 			window.removeEventListener('pagehide', leaving);
+			window.removeEventListener('pageshow', back);
 			document.removeEventListener('visibilitychange', hidden);
 		});
 	},

@@ -65,8 +65,13 @@ export const listen = (engine, until) => {
 	}
 };
 
+let unhook = [];
+
 /** One song in a versioned store like the server's, answering every screen's saves; `sent` is each save's body */
 export const library = async () => {
+	unhook.forEach(cleanup => cleanup());
+	unhook = [];
+	localStorage.clear();
 	const store = createStore({
 		db: { data: {}, write: async () => {} },
 		versioned: true,
@@ -105,7 +110,7 @@ export const library = async () => {
 			restore(restored) {
 				this.song = restored;
 			},
-			addCleanup() {},
+			addCleanup: (name, cleanup) => unhook.push(cleanup),
 		});
 	};
 	return shelf;

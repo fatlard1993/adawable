@@ -4,7 +4,7 @@ This page covers how songs are saved, getting one out as a WAV or a file to shar
 
 ## Saving
 
-There's no save button. Changes save as you go, and again whenever the page is hidden. A save that fails says so and tries again.
+There's no save button. Changes save as you go, and again whenever the page is hidden. A save that fails says so and tries again. If the page closes before the last changes could be saved, the browser keeps them, and they're saved the next time you open the song there.
 
 If the same song is open on two screens and both change it, the studio asks which version to keep rather than overwriting either. Tap the question away and it's asked again at the next change.
 

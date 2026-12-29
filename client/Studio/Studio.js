@@ -146,6 +146,7 @@ export default class Studio extends View {
 		this.frame();
 		if (this.song.guide) this.guide.enter();
 		else this.select({ trackId: this.song.tracks[0]?.id });
+		this.pickUpKept();
 		this.loadRecordings();
 		this.loadSounds();
 	}

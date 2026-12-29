@@ -840,6 +840,24 @@ describe('Studio', () => {
 		studio.destroy();
 	});
 
+	test('changes an earlier page kept as it closed are on the page when the song opens, and undoable', async () => {
+		record = { ...record, _v: 3 };
+		const { bpm } = record.song;
+		localStorage.setItem(
+			'adawable.unsaved.song1',
+			JSON.stringify({ song: { ...record.song, bpm: 77 }, updated: 5, _v: 3 }),
+		);
+		const studio = await open();
+		await waitFor(() => studio.song.bpm === 77);
+		expect(studio.engine.song.bpm).toBe(77);
+		await studio.flush();
+		expect(saved.at(-1).song.bpm).toBe(77);
+		expect(localStorage.getItem('adawable.unsaved.song1')).toBeNull();
+		studio.undo();
+		expect(studio.song.bpm).toBe(bpm);
+		studio.destroy();
+	});
+
 	test("taking the other screen's song puts it on this page, and undo brings this one's back", async () => {
 		const studio = await open();
 		studio.change(song => (song.bpm = 90));

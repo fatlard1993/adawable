@@ -25,6 +25,7 @@ module.exports = {
 		'quantize',
 		'bullseye',
 		'lostpointercapture',
+		'pageshow',
 		'urls',
 		'onsuccess',
 		'onupgradeneeded',
