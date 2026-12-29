@@ -64,6 +64,9 @@ export default {
 			intent: 'warning',
 			content: 'This song was changed on another screen too. Which one should stay?',
 			anchor: false,
+			onClose: () => {
+				if (this.conflict === current) this.conflict = null;
+			},
 			actions: [
 				{
 					textContent: 'Keep mine',

@@ -9,8 +9,9 @@ import { createStore, openDatabase } from '@vanilla-bean/components/app';
 import History from '../client/engine/history';
 import { createClip, createSong, createTrack } from '../client/engine/song';
 import { FakeAudioContext } from '../client/testing/fakeAudio';
+import { waitFor } from '../client/testing/helpers';
 
-export { waitFor } from '../client/testing/helpers';
+export { waitFor };
 
 /** What the documents here run against, in place of a browser's audio, a disk of songs and a phone on the Wi-Fi */
 
@@ -114,10 +115,17 @@ export const library = async () => {
 export const toasts = words =>
 	[...document.querySelectorAll('[popover]')].filter(({ textContent }) => textContent.includes(words));
 
-/** Presses a button by what it says, or a toast itself */
+/** Taps a toast away once it has opened, touching none of its buttons */
+export const tapAway = async words => {
+	const [toast] = toasts(words);
+	await waitFor(() => toast.matches(':popover-open'));
+	toast.click();
+	await sleep(20);
+};
+
+/** Presses a button by what it says */
 export const press = async words => {
-	const button = [...document.querySelectorAll('button')].find(({ textContent }) => textContent.includes(words));
-	(button || toasts(words)[0]).click();
+	[...document.querySelectorAll('button')].find(({ textContent }) => textContent.includes(words)).click();
 	await sleep(20);
 };
 
