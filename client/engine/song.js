@@ -154,6 +154,7 @@ export const splitClip = (track, clip, bar, barSeconds) => {
 	clip.length = bar - clip.start;
 	trimNotes(clip);
 	clip.fadeOut = 0;
+	delete clip.crossOut;
 	if (clip.cutOut !== undefined && clip.cutOut >= clip.length * barSeconds) delete clip.cutOut;
 	trimStart(second, bar, barSeconds);
 	second.fadeIn = 0;

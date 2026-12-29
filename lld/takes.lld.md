@@ -56,6 +56,8 @@ Moving a clip's start uncovers or hides what it holds; it never slides it agains
   - new Array() captures start then Subject.createClip({ start: 1, length: 3, audio: { id: "a", trim: 1 }, notes: [{ step: 2, pitch: 60, length: 1 }, { step: 30, pitch: 62, length: 4 }] }) captures clip then Subject.createTrack({ clips: [clip] }) captures track then Subject.splitClip(track, clip, 2, 2) captures second -> track.clips.length === 2 && clip.length === 1 && second.start === 2 && second.length === 2 && second.audio.trim === 3 && clip.notes.length === 1 && second.notes[0].step === 14
 - the fades stay at the ends they were on, so none is heard at the cut
   - new Array() captures start then Subject.createClip({ start: 0, length: 4, fadeIn: 0.5, fadeOut: 1 }) captures clip then Subject.createTrack({ clips: [clip] }) captures track then Subject.splitClip(track, clip, 2, 2) captures second -> clip.fadeIn === 0.5 && clip.fadeOut === 0 && second.fadeIn === 0 && second.fadeOut === 1
+- a crossfade goes with the end it was on // the first half would otherwise sound on past the cut, over the second
+  - new Array() captures start then Subject.createClip({ start: 0, length: 4, audio: { id: "a", trim: 0 }, crossOut: 1 }) captures clip then Subject.createTrack({ clips: [clip] }) captures track then Subject.splitClip(track, clip, 2, 2) captures second -> clip.crossOut === undefined && second.crossOut === 1
 
 ## A take sung into a phone
 
