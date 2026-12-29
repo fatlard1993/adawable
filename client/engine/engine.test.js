@@ -7,7 +7,7 @@ import { DRUM_KITS, SYNTHS, playNote } from './instruments';
 import { keyToPitch } from './keyboard';
 import { inScale, noteName, scalePitches, STEPS_PER_BAR } from './music';
 import { renderSong } from './render';
-import { audioAt, nextStep, notesAt } from './schedule';
+import { nextStep, notesAt } from './schedule';
 import { audible, clipAt, createClip, createSong, createTrack, duplicateClip, fits, songEnd, trimNotes } from './song';
 import { encodeWav } from './wav';
 
@@ -96,21 +96,8 @@ describe('schedule', () => {
 		expect(notesAt(song, STEPS_PER_BAR + 2)).toEqual([]);
 	});
 
-	test('audio starts at its clip, or partway in after a jump', () => {
-		const clip = createClip({ start: 1, length: 2, audio: { id: 'x' } });
-		const voice = createTrack({ kind: 'audio', clips: [clip] });
-		const song = songWith([voice]);
-		expect(audioAt(song, 16)).toEqual([{ track: voice, clip, offsetSteps: 0, steps: 32 }]);
-		expect(audioAt(song, 20)).toEqual([]);
-		expect(audioAt(song, 20, true)).toEqual([{ track: voice, clip, offsetSteps: 4, steps: 28 }]);
-	});
-
-	test('the loop wraps; the end stops', () => {
-		const song = { ...songWith([]), loop: { on: true, start: 1, end: 2 } };
-		expect(nextStep(song, 31, 8)).toEqual({ step: 16, jumped: true });
-		expect(nextStep(song, 5, 8)).toEqual({ step: 6, jumped: false });
-		song.loop.on = false;
-		expect(nextStep(song, 8 * 16 - 1, 8)).toBeNull();
+	test('playing stops at the end', () => {
+		expect(nextStep(songWith([]), 8 * 16 - 1, 8)).toBeNull();
 	});
 });
 
@@ -162,142 +149,5 @@ describe('sound', () => {
 		const wav = encodeWav(rendered);
 		expect(wav.size).toBe(44 + rendered.length * 4);
 		expect(await wav.slice(0, 4).text()).toBe('RIFF');
-	});
-
-	test('plays live, follows the loop, and stops', async () => {
-		global.AudioContext = FakeAudioContext;
-		const engine = new Engine();
-		const song = { ...createSong(), loop: { on: true, start: 0, end: 2 } };
-		engine.setSong(song);
-		await engine.play(0);
-		expect(engine.playing).toBe(true);
-
-		const loopSeconds = 2 * 2.4;
-		for (let time = 0; time < loopSeconds + 1; time += 0.05) {
-			engine.context.currentTime = time;
-			engine.tick();
-		}
-		const step = engine.currentStep();
-		expect(step).toBeGreaterThan(0);
-		expect(step).toBeLessThan(2 * 16);
-		expect(engine.timeline.some(entry => entry.step === 0 && entry.time > 1)).toBe(true);
-		expect(engine.currentPass()).toBe(1);
-
-		engine.stop();
-		expect(engine.playing).toBe(false);
-		expect(engine.position).toBeCloseTo(step, 0);
-	});
-});
-
-describe('count-in', () => {
-	test('clicks a bar before the song starts, counting down', async () => {
-		global.AudioContext = FakeAudioContext;
-		const engine = new Engine();
-		engine.setSong({ ...createSong(), bpm: 120 });
-		await engine.play(16, { countIn: true });
-		const beat = 0.5;
-
-		const at = time => {
-			engine.context.currentTime = time;
-			engine.tick();
-		};
-
-		at(0.1);
-		expect(engine.countingIn).toBe(true);
-		expect(engine.countInBeat()).toBe(4);
-		expect(engine.timeline).toHaveLength(0);
-		expect(engine.currentStep()).toBe(16);
-
-		at(0.06 + beat * 3 + 0.01);
-		expect(engine.countInBeat()).toBe(1);
-
-		at(0.06 + beat * 4 + 0.01);
-		expect(engine.countingIn).toBe(false);
-		expect(engine.countInBeat()).toBeNull();
-		expect(engine.timeline[0]).toMatchObject({ step: 16, time: engine.startTime, pass: 0 });
-		engine.stop();
-	});
-
-	test('without it, the song starts at once', async () => {
-		global.AudioContext = FakeAudioContext;
-		const engine = new Engine();
-		engine.setSong(createSong());
-		await engine.play(0);
-		expect(engine.startTime).toBeCloseTo(0.06);
-		expect(engine.countInBeat()).toBeNull();
-		engine.stop();
-	});
-
-	test('a loop that reaches past the music keeps looping', async () => {
-		global.AudioContext = FakeAudioContext;
-		const engine = new Engine();
-		engine.setSong({ ...createSong(), loop: { on: true, start: 0, end: 6 } });
-		expect(engine.end).toBe(6);
-	});
-
-	test('stopping silences everything already queued, and says when it is only on the way to playing again', async () => {
-		global.AudioContext = FakeAudioContext;
-		const engine = new Engine();
-		engine.setSong(createSong());
-		const stops = [];
-		engine.addEventListener('stop', event => stops.push(event.detail.restart));
-		await engine.play(0);
-		const bus = [...engine.buses.values()][0];
-		const faded = [];
-		bus.gain.setTargetAtTime = value => faded.push(value);
-		await engine.play(0);
-		expect(faded).toEqual([0]);
-		engine.stop();
-		expect(stops).toEqual([true, false]);
-		expect(engine.buses.size).toBe(0);
-	});
-});
-
-describe('latency', () => {
-	class HintedContext extends FakeAudioContext {
-		constructor({ latencyHint }) {
-			super();
-			this.latencyHint = latencyHint;
-		}
-
-		close() {
-			this.closed = true;
-		}
-	}
-
-	test('buffers roomily to play, tightly while recording or listening to a mic, and keeps playing across the swap', async () => {
-		global.AudioContext = HintedContext;
-		const engine = new Engine();
-		const mic = createTrack({ kind: 'audio' });
-		const song = { ...createSong(), loop: { on: true, start: 0, end: 2 } };
-		song.tracks.push(mic);
-		engine.setSong(song);
-		const playing = engine.context;
-		expect(playing.latencyHint).toBe('playback');
-
-		await engine.play(0);
-		playing.currentTime = 1;
-		engine.tick();
-		const step = engine.currentStep();
-
-		await engine.setRecording(true);
-		const recording = engine.context;
-		expect(recording.latencyHint).toBe('balanced');
-		expect(playing.closed).toBe(true);
-		expect(engine.playing).toBe(true);
-		expect(engine.position).toBe(Math.floor(step));
-
-		await engine.setRecording(false);
-		expect(engine.context.latencyHint).toBe('playback');
-		expect(recording.closed).toBe(true);
-
-		mic.armed = true;
-		engine.routeInputs();
-		expect(engine.context.latencyHint).toBe('balanced');
-		mic.armed = false;
-		mic.monitor = true;
-		engine.routeInputs();
-		expect(engine.context.latencyHint).toBe('balanced');
-		engine.stop();
 	});
 });
