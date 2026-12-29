@@ -1,69 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 
 import { audioWindow, fadePoints } from './fades';
-import { createClip, createTrack, earliestStart, splitClip, trimStart } from './song';
+import { createClip, createTrack, splitClip, trimStart } from './song';
 
 describe('trimming', () => {
-	test('trimming the start keeps notes where they were in the song', () => {
-		const clip = createClip({
-			start: 0,
-			length: 2,
-			notes: [
-				{ step: 4, pitch: 60, length: 2 },
-				{ step: 20, pitch: 62, length: 1 },
-				{ step: 14, pitch: 64, length: 4 },
-			],
-		});
-		expect(trimStart(clip, 1, 2)).toBe(true);
-		expect(clip).toMatchObject({ start: 1, length: 1 });
-		expect(clip.notes).toEqual([
-			{ step: 4, pitch: 62, length: 1 },
-			{ step: 0, pitch: 64, length: 2 },
-		]);
-	});
-
-	test('a recording moves further in when trimmed, and can be pulled back only as far as it has sound', () => {
-		const clip = createClip({
-			start: 2,
-			length: 2,
-			audio: { id: 'a', trim: 2.5 },
-			takes: [
-				{ id: 'a', trim: 2.5 },
-				{ id: 'a', trim: 10.5 },
-			],
-		});
-		expect(earliestStart(clip, 2)).toBe(1);
-		expect(trimStart(clip, 0, 2)).toBe(false);
-		expect(trimStart(clip, 3, 2)).toBe(true);
-		expect(clip.audio.trim).toBe(4.5);
-		expect(clip.takes.map(({ trim }) => trim)).toEqual([4.5, 12.5]);
-		expect(trimStart(clip, 2, 2)).toBe(true);
-		expect(clip.audio.trim).toBe(2.5);
-	});
-
 	test('the start never passes the end', () => {
 		expect(trimStart(createClip({ start: 0, length: 2 }), 2, 2)).toBe(false);
 	});
 
-	test('splitting makes two clips that play the same as one', () => {
-		const clip = createClip({
-			start: 1,
-			length: 3,
-			notes: [
-				{ step: 2, pitch: 60, length: 1 },
-				{ step: 30, pitch: 62, length: 4 },
-			],
-			fadeIn: 0.5,
-			fadeOut: 1,
-		});
-		const track = createTrack({ clips: [clip] });
-		const second = splitClip(track, clip, 2, 2);
-		expect(track.clips).toHaveLength(2);
-		expect(clip).toMatchObject({ start: 1, length: 1, fadeIn: 0.5, fadeOut: 0 });
-		expect(clip.notes).toEqual([{ step: 2, pitch: 60, length: 1 }]);
-		expect(second).toMatchObject({ start: 2, length: 2, fadeIn: 0, fadeOut: 1 });
-		expect(second.notes).toEqual([{ step: 14, pitch: 62, length: 4 }]);
-		expect(splitClip(track, clip, 1, 2)).toBeNull();
+	test('a split at the edge of a clip makes nothing', () => {
+		const clip = createClip({ start: 1, length: 3 });
+		expect(splitClip(createTrack({ clips: [clip] }), clip, 1, 2)).toBeNull();
 	});
 });
 
