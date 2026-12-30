@@ -14,6 +14,7 @@ import {
 	serve,
 	serveApp,
 } from '@vanilla-bean/components/app';
+import Log from '@vanilla-bean/log';
 import Argi from 'argi-cli';
 
 import audioRoutes, { dropRecording, saveRecording } from './audio';
@@ -159,7 +160,10 @@ if (options.backupHour >= 0) {
 		hour: options.backupHour,
 		keep: Math.max(1, options.keepBackups),
 	});
-	setTimeout(() => nightly.run().catch(error => console.error(`Nightly backup failed: ${error.message}`)), 30000);
+	setTimeout(
+		() => nightly.run().catch(error => new Log({ tag: 'backup' }).error(`Nightly backup failed: ${error.message}`)),
+		30000,
+	);
 }
 
 const screens = live({ port: options.port, securePort: options.securePort || null });
@@ -206,7 +210,7 @@ if (options.securePort) {
 			...app,
 		});
 	} catch (error) {
-		console.error(`Phones can't use their microphones here: ${error.message}`);
+		new Log({ tag: 'https' }).error(`Phones can't use their microphones here: ${error.message}`);
 	}
 }
 

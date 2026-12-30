@@ -4,9 +4,12 @@ import os from 'os';
 import path from 'path';
 
 import { requestMatch } from '@vanilla-bean/components/app';
+import Log from '@vanilla-bean/log';
 
 import { DRUM_VOICES } from '../client/engine/instruments';
 import { NOTE_NAMES } from '../client/engine/music';
+
+const log = new Log({ tag: 'generate' });
 
 const SOUND_API = 'https://api.elevenlabs.io/v1/sound-generation';
 const SOUND_MODEL = 'eleven_text_to_sound_v3';
@@ -111,7 +114,7 @@ export const generator = ({
 		try {
 			read = kept ? JSON.parse(kept) : null;
 		} catch {
-			console.error(`${spentFile} couldn't be read; counting today's made sounds from zero`);
+			log.error(`${spentFile} couldn't be read; counting today's made sounds from zero`);
 		}
 		spent = typeof read?.seconds === 'number' && read.day ? read : { day: today(), seconds: 0 };
 	};
@@ -132,7 +135,7 @@ export const generator = ({
 		const snapshot = JSON.stringify(spent);
 		saving = saving
 			.then(() => writeFile(spentFile, snapshot))
-			.catch(error => console.error(`Today's made seconds weren't saved: ${error.message}`));
+			.catch(error => log.error(`Today's made seconds weren't saved: ${error.message}`));
 		return saving;
 	};
 
@@ -167,7 +170,7 @@ export const generator = ({
 		});
 		if (!response.ok) {
 			const detail = await response.text().catch(() => '');
-			console.error(`ElevenLabs answered ${response.status}: ${detail.slice(0, 500)}`);
+			log.error(`ElevenLabs answered ${response.status}: ${detail.slice(0, 500)}`);
 			if (response.status === 401) throw new GenerateError('ElevenLabs turned down the key', 502);
 			if (response.status === 429) throw new GenerateError('ElevenLabs is out of quota or busy for now', 429);
 			if (response.status === 400 || response.status === 422)
@@ -176,7 +179,7 @@ export const generator = ({
 		}
 		const type = response.headers.get('content-type') || '';
 		if (type && !/^audio\/|octet-stream/.test(type)) {
-			console.error(`ElevenLabs answered with ${type} instead of audio`);
+			log.error(`ElevenLabs answered with ${type} instead of audio`);
 			throw new GenerateError("ElevenLabs didn't send back a sound; try again in a bit");
 		}
 		return new Uint8Array(await response.arrayBuffer());

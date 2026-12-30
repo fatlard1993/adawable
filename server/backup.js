@@ -13,6 +13,9 @@ import {
 import path from 'path';
 
 import { isSafeKey, normalizeFields, validateFields } from '@vanilla-bean/components/app';
+import Log from '@vanilla-bean/log';
+
+const log = new Log({ tag: 'backup' });
 
 const MAGIC = 'ADAB';
 const VERSION = 1;
@@ -250,7 +253,7 @@ export const nightlyBackups = ({ db, audioFolder, folder, hour = 3, keep = 7, no
 	};
 
 	const timer = setInterval(
-		() => run().catch(error => console.error(`Nightly backup failed: ${error.message}`)),
+		() => run().catch(error => log.error(`Nightly backup failed: ${error.message}`)),
 		60 * 60 * 1000,
 	);
 	return { run, stop: () => clearInterval(timer) };
